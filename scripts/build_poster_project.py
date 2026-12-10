@@ -1,23 +1,35 @@
 #!/usr/bin/env python3
-"""Generate a ready-to-render 60fps HyperFrames 3D Spatial Typography Poster from poster_config.json."""
+"""Generate a ready-to-render 60fps HyperFrames 3D Spatial Typography Poster from poster_config.json.
+
+Supports:
+- Dynamic N photo layers (L1..L6+) with configurable hero_layer & text_back_after_layer
+- Any Google Font from the 50-font commercial catalog (plus shorthand presets)
+- 3-tier 3D depth intensity (low / medium [default] / high)
+- Flexible canvas modes (widescreen 1920x1080 / vertical 1080x1920 / fullbleed)
+- Flexible stage themes (dark / apple-gray) and motion styles (showcase / subtle)
+- Context-driven back & front typography layers with strict Z-ordering (zero plane intersection)
+"""
 
 import argparse
 import html
 import json
 import os
 import shutil
+import urllib.parse
 from PIL import Image
 
 
 DEPTH_PRESETS = {
-    "low":    {"l1X": 24, "l1Y": 11, "l2X": 16, "l2Y": 6,  "l3X": 24, "l3Y": 11, "textX": 5,  "levY": 6,  "levRot": 1.1, "dollyL1":  0.04, "dollyL2": 0.06, "dollyL3": 0.08, "shadowShift": 11, "sideRy": -16, "explodeZ": 48,  "blurL1": 0.6},
-    "medium": {"l1X": 38, "l1Y": 17, "l2X": 26, "l2Y": 10, "l3X": 38, "l3Y": 17, "textX": 8,  "levY": 11, "levRot": 1.9, "dollyL1": -0.02, "dollyL2": 0.09, "dollyL3": 0.11, "shadowShift": 19, "sideRy": -24, "explodeZ": 78,  "blurL1": 1.0},
-    "high":   {"l1X": 52, "l1Y": 22, "l2X": 34, "l2Y": 12, "l3X": 50, "l3Y": 22, "textX": 10, "levY": 16, "levRot": 2.6, "dollyL1": -0.08, "dollyL2": 0.12, "dollyL3": 0.14, "shadowShift": 28, "sideRy": -32, "explodeZ": 105, "blurL1": 1.5},
+    "low":    {"maxX": 18, "maxY": 7,  "levY": 5,  "levRot": 0.9, "dollyBg":  0.03, "dollyFg": 0.04, "shadowShift": 9,  "sideRy": -16, "explodeSpan": 120, "blurL1": 0.5, "orbitRy": 4.2, "orbitRx": 1.6},
+    "medium": {"maxX": 28, "maxY": 11, "levY": 9,  "levRot": 1.6, "dollyBg": -0.04, "dollyFg": 0.07, "shadowShift": 16, "sideRy": -25, "explodeSpan": 220, "blurL1": 0.9, "orbitRy": 7.2, "orbitRx": 2.6},
+    "high":   {"maxX": 46, "maxY": 18, "levY": 15, "levRot": 2.5, "dollyBg": -0.08, "dollyFg": 0.12, "shadowShift": 26, "sideRy": -32, "explodeSpan": 320, "blurL1": 1.5, "orbitRy": 11.5, "orbitRx": 4.2},
 }
 
-FONT_THEMES = {
-    "editorial": {"display": '"Playfair Display", serif', "spec": '"Montserrat", "Noto Sans SC", sans-serif', "mono": '"JetBrains Mono", monospace'},
-    "industrial": {"display": '"Oswald", "Montserrat", sans-serif', "spec": '"Montserrat", "Noto Sans SC", sans-serif', "mono": '"JetBrains Mono", monospace'},
+FONT_SHORTHANDS = {
+    "editorial":  {"display": "Playfair Display", "spec": "Montserrat",    "mono": "JetBrains Mono", "chinese": "Noto Serif SC"},
+    "streetwear": {"display": "Syne",             "spec": "Space Grotesk", "mono": "JetBrains Mono", "chinese": "Noto Sans SC"},
+    "industrial": {"display": "Oswald",           "spec": "Space Grotesk", "mono": "JetBrains Mono", "chinese": "Noto Sans SC"},
+    "tech3c":     {"display": "Orbitron",         "spec": "Inter",         "mono": "IBM Plex Mono",  "chinese": "Noto Sans SC"},
 }
 
 
@@ -38,13 +50,64 @@ def stage_image(src: str, dst: str, max_h: int = 1440, is_rgba: bool = False) ->
     return im.size
 
 
+def discover_layers(layer_dir: str, cfg_layers) -> list[tuple[str, str]]:
+    """Return ordered list of (layer_id, abs_path) from far (L1) to near (LN)."""
+    if isinstance(cfg_layers, list) and cfg_layers:
+        out = []
+        for idx, item in enumerate(cfg_layers, 1):
+            p = item if os.path.isabs(item) else os.path.join(layer_dir, item)
+            if os.path.exists(p):
+                out.append((f"L{idx}", p))
+        return out
+
+    if isinstance(cfg_layers, dict) and cfg_layers:
+        out = []
+        for idx in range(1, 10):
+            key = f"L{idx}"
+            if key in cfg_layers and cfg_layers[key]:
+                p = cfg_layers[key]
+                p = p if os.path.isabs(p) else os.path.join(layer_dir, p)
+                if os.path.exists(p):
+                    out.append((key, p))
+        if out:
+            return out
+
+    found = []
+    for idx in range(1, 10):
+        for ext in (".png", ".jpg", ".jpeg"):
+            for name in (f"L{idx}{ext}", f"l{idx}{ext}"):
+                p = os.path.join(layer_dir, name)
+                if os.path.exists(p):
+                    found.append((f"L{idx}", p))
+                    break
+            else:
+                continue
+            break
+    return found
+
+
+def build_google_fonts_url(families: list[str]) -> str:
+    unique = []
+    for fam in families:
+        f = str(fam or "").strip()
+        if f and f not in unique and not f.lower().startswith("system"):
+            unique.append(f)
+    if not unique:
+        return ""
+    params = []
+    for fam in unique:
+        enc = urllib.parse.quote_plus(fam)
+        params.append(f"family={enc}:wght@400;600;700;800;900")
+    return "https://fonts.googleapis.com/css2?" + "&".join(params) + "&display=swap"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build HyperFrames 3D Spatial Typography Poster project.")
     parser.add_argument("--config", required=True, help="Path to poster_config.json")
     parser.add_argument("--font-ttf", default="", help="Optional path to local NotoSansSC-VF.ttf")
     args = parser.parse_args()
 
-    with open(args.config, "r", encoding="utf-8") as f:
+    with open(args.config, "r", encoding="utf-8-sig") as f:
         cfg = json.load(f)
 
     task_dir = os.path.dirname(os.path.abspath(args.config))
@@ -53,307 +116,418 @@ def main() -> None:
     assets_dir = os.path.join(vd, "assets")
     os.makedirs(os.path.join(assets_dir, "fonts"), exist_ok=True)
 
-    # Locate layers
-    def resolve_layer(name: str) -> str | None:
-        if name in cfg.get("layers", {}) and cfg["layers"][name]:
-            p = cfg["layers"][name]
-            return p if os.path.isabs(p) else os.path.join(layer_dir, p)
-        for ext in (".png", ".jpg", ".jpeg"):
-            for cand in (name + ext, name.lower() + ext):
-                p = os.path.join(layer_dir, cand)
-                if os.path.exists(p):
-                    return p
-        return None
+    discovered = discover_layers(layer_dir, cfg.get("layers"))
+    if len(discovered) < 2:
+        raise SystemExit(f"Need at least 2 layers (L1, L2) in {layer_dir}, found: {discovered}")
 
-    l1_src = resolve_layer("L1")
-    l2_src = resolve_layer("L2")
-    l3_src = resolve_layer("L3")
-    if not l1_src or not l2_src:
-        raise SystemExit(f"Missing L1 or L2 in {layer_dir}")
+    staged_layers = []
+    ref_size = None
+    for idx, (lid, src_path) in enumerate(discovered, 1):
+        is_bg = (idx == 1)
+        out_name = f"{lid}.jpg" if is_bg else f"{lid}.png"
+        sz = stage_image(src_path, os.path.join(assets_dir, out_name), is_rgba=not is_bg)
+        if ref_size is None:
+            ref_size = sz
+        staged_layers.append({"index": idx, "id": lid, "asset": f"assets/{out_name}", "is_bg": is_bg})
 
-    w, h = stage_image(l1_src, os.path.join(assets_dir, "L1.jpg"), is_rgba=False)
-    stage_image(l2_src, os.path.join(assets_dir, "L2.png"), is_rgba=True)
-    has_l3 = False
-    if l3_src:
-        stage_image(l3_src, os.path.join(assets_dir, "L3.png"), is_rgba=True)
-        has_l3 = True
+    # Optional local CJK font
+    local_cn_font = ""
+    candidates = [args.font_ttf, r"C:\Windows\Fonts\NotoSansSC-VF.ttf", "/System/Library/Fonts/PingFang.ttc"]
+    for c in candidates:
+        if c and os.path.exists(c) and c.lower().endswith(".ttf"):
+            shutil.copy2(c, os.path.join(assets_dir, "fonts", "LocalCJK.ttf"))
+            local_cn_font = "assets/fonts/LocalCJK.ttf"
+            break
 
-    # Copy local CJK font if provided
-    font_css = ""
-    if args.font_ttf and os.path.exists(args.font_ttf):
-        shutil.copy2(args.font_ttf, os.path.join(assets_dir, "fonts", "NotoSansSC-VF.ttf"))
-        font_css = '@font-face { font-family: "Noto Sans SC"; src: url("assets/fonts/NotoSansSC-VF.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }'
+    # Resolve canvas dimensions & poster card geometry
+    aspect_w, aspect_h = ref_size
+    canvas_mode = str(cfg.get("canvas_mode", "widescreen")).lower()
+    if canvas_mode == "vertical":
+        vid_w, vid_h = 1080, 1920
+        poster_w = 940
+        poster_h = min(1560, int(round(poster_w * aspect_h / aspect_w)))
+    elif canvas_mode == "fullbleed":
+        if aspect_h >= aspect_w:
+            vid_h = 1920
+            vid_w = int(round(vid_h * aspect_w / aspect_h)) // 2 * 2
+        else:
+            vid_w = 1920
+            vid_h = int(round(vid_w * aspect_h / aspect_w)) // 2 * 2
+        poster_w, poster_h = vid_w, vid_h
+    else:
+        vid_w, vid_h = 1920, 1080
+        poster_h = 920
+        poster_w = min(820, int(round(poster_h * aspect_w / aspect_h)))
 
-    # Poster card geometry scaled cleanly inside 1920x1080
-    card_h = 920
-    card_w = int(round(card_h * w / h))
-    if card_w > 700:
-        card_w = 700
-        card_h = int(round(card_w * h / w))
-
-    intensity = cfg.get("depth_intensity", "high").lower()
-    if intensity not in DEPTH_PRESETS:
-        intensity = "high"
-    theme_key = cfg.get("font_style", "editorial").lower()
-    fonts = FONT_THEMES.get(theme_key, FONT_THEMES["editorial"])
-
-    accent = cfg.get("accent_color", "#fde8c4")
-    accent_glow = cfg.get("accent_glow", "rgba(235, 165, 86, 0.24)")
-    bg_center = cfg.get("bg_center", "#1b2432")
-    watermark = cfg.get("watermark", "@maobao_ai")
     duration = float(cfg.get("duration", 12.0))
-    levitate_l2 = bool(cfg.get("levitate_l2", False))
-    l2_origin_y = cfg.get("l2_origin_y", "82%")
+    fps = int(cfg.get("fps", 60))
+    depth_key = str(cfg.get("depth_intensity", "medium")).lower()
+    depth = DEPTH_PRESETS.get(depth_key, DEPTH_PRESETS["medium"])
 
-    hl = cfg.get("headline", {})
-    hl_left = esc(hl.get("left", "VO"))
-    hl_right = esc(hl.get("right", "GUE"))
-    hl_top = int(hl.get("top_px", 136))
-    hl_size = int(hl.get("font_size", 164))
-    hl_right_color = hl.get("right_color", "#fffdf9")
-    hl_pad_right = int(hl.get("padding_right", 0))
+    motion_style = str(cfg.get("motion_style", "showcase")).lower()
+    explode_plates = bool(cfg.get("explode_plates", motion_style != "subtle"))
+    stage_theme = str(cfg.get("stage_theme", "dark")).lower()
 
-    blocks = cfg.get("blocks", {})
-    left_mid = blocks.get("left_mid", {})
-    right_mid = blocks.get("right_mid", {})
-    bottom_left = blocks.get("bottom_left", {})
-    bottom_right = blocks.get("bottom_right", {})
-    top_right_tag = blocks.get("top_right_tag", "")
-    callouts_data = cfg.get("callouts", [
-        {"badge": "LAYER 01", "title": "背景空间 · 无缝补全", "sub": "深层反向推拉，零遮挡破洞"},
-        {"badge": "3D TEXT", "title": "中英双层排版 · 双向飞入", "sub": "巨型主标物理夹在主体背后", "highlight": True},
-        {"badge": "LAYER 02", "title": "核心主体 · 原生真透明", "sub": "发丝与轮廓毫厘保留，零 AI 变形"},
-    ])
+    # Resolve flexible 50-font configuration
+    shorthand = FONT_SHORTHANDS.get(str(cfg.get("font_style", "editorial")).lower(), FONT_SHORTHANDS["editorial"])
+    fonts_cfg = cfg.get("fonts", {})
+    f_display = fonts_cfg.get("display", shorthand["display"])
+    f_spec = fonts_cfg.get("spec", shorthand["spec"])
+    f_mono = fonts_cfg.get("mono", shorthand["mono"])
+    f_cn = fonts_cfg.get("chinese", shorthand["chinese"])
+    gfonts_url = build_google_fonts_url([f_display, f_spec, f_mono, f_cn])
 
-    callout_html = "\n".join(
-        f'''      <div class="callout-card {'hot' if c.get('highlight') else ''}">
-        <span class="c-badge">{esc(c.get('badge','LAYER'))}</span>
-        <div>
-          <div class="c-title">{esc(c.get('title',''))}</div>
-          <div class="c-sub">{esc(c.get('sub',''))}</div>
-        </div>
-      </div>'''
-        for c in callouts_data
-    )
+    accent = cfg.get("accent_color", "#7dd3fc")
+    n_layers = len(staged_layers)
+    hero_idx = int(cfg.get("hero_layer", n_layers))
+    hero_idx = max(2, min(n_layers, hero_idx))
+    text_back_after = int(cfg.get("text_back_after_layer", hero_idx - 1))
+    text_back_after = max(1, min(n_layers - 1, text_back_after))
+    levitate_hero = bool(cfg.get("levitate_hero", cfg.get("levitate_l2", False)))
 
-    l3_plate_html = '''        <div class="plate plate-l3" id="plateL3">
-          <img class="layer-l3" id="layerL3" src="assets/L3.png" />
-          <div class="plate-border" id="borderL3"></div>
-        </div>''' if has_l3 else ""
+    headline = cfg.get("headline", {"left": "SO", "right": "LAR", "top_px": int(poster_h * 0.14), "font_size": int(poster_w * 0.28)})
+    back_blocks = cfg.get("back_blocks", [])
+    front_blocks = cfg.get("front_blocks", cfg.get("blocks", []))
+    bottom_left = cfg.get("bottom_left")
+    bottom_right = cfg.get("bottom_right")
+    top_left_tag = cfg.get("top_left_tag", "")
+    top_right_tag = cfg.get("top_right_tag", "")
+    watermark = cfg.get("watermark", "")
 
-    hf_json = {
-        "$schema": "https://hyperframes.heygen.com/schema/hyperframes.json",
-        "registry": "https://raw.githubusercontent.com/heygen-com/hyperframes/main/registry",
-        "paths": {"blocks": "compositions", "components": "compositions/components", "assets": "assets"},
-        "media": {"autoProxy": False},
-        "authoringSkill": "hyperframes",
-    }
-    with open(os.path.join(vd, "hyperframes.json"), "w", encoding="utf-8") as f:
-        json.dump(hf_json, f, indent=2)
+    # Background stage CSS by theme
+    if stage_theme == "apple-gray":
+        stage_bg_css = "radial-gradient(ellipse 84% 76% at 50% 40%, #F5F6F9 0%, #E5E8EF 50%, #CFD4DF 100%)"
+        wm_color = "rgba(29, 29, 31, 0.28)"
+        plate_shadow_css = "0 32px 84px rgba(18, 28, 46, 0.24)"
+    else:
+        stage_bg_css = f"radial-gradient(circle at 50% 46%, {accent}22 0%, #090d16 55%, #04060b 100%)"
+        wm_color = "rgba(255, 255, 255, 0.26)"
+        plate_shadow_css = "0 36px 96px rgba(0, 0, 0, 0.78)"
 
-    html_out = f'''<!doctype html>
+    # Build ordered Z-plate descriptors: L1..text_back_after -> plate-text-back -> L(after+1)..LN -> plate-front
+    plate_specs = []
+    hero_asset = staged_layers[hero_idx - 1]["asset"]
+
+    for layer in staged_layers:
+        idx = layer["index"]
+        # Normalized depth from -1 (L1 farthest) to +1 (LN nearest)
+        norm = -1.0 + 2.0 * (idx - 1) / max(1, n_layers - 1)
+        plate_specs.append({
+            "kind": "image",
+            "id": f"plateL{idx}",
+            "imgId": f"layerL{idx}",
+            "rimId": f"rimL{idx}",
+            "asset": layer["asset"],
+            "is_bg": layer["is_bg"],
+            "is_hero": (idx == hero_idx),
+            "norm": norm,
+        })
+        if idx == text_back_after:
+            # Back text plate sits strictly between layer `text_back_after` and `text_back_after + 1`
+            next_norm = -1.0 + 2.0 * idx / max(1, n_layers - 1)
+            plate_specs.append({
+                "kind": "text_back",
+                "id": "plateTextBack",
+                "rimId": "rimTextBack",
+                "norm": (norm + next_norm) * 0.5,
+            })
+
+    # Front foreground typography plate (only if front content exists)
+    has_front = bool(front_blocks or bottom_left or bottom_right or top_left_tag or top_right_tag)
+    if has_front:
+        plate_specs.append({
+            "kind": "text_front",
+            "id": "plateFront",
+            "rimId": "rimFront",
+            "norm": 1.18,
+        })
+
+    def render_blocks_html(items: list[dict], prefix: str) -> str:
+        out = []
+        for bi, b in enumerate(items):
+            side = b.get("side", "left")
+            top = b.get("top_px", int(poster_h * (0.34 + bi * 0.14)))
+            align = "right" if side == "right" else "left"
+            pos_css = f"right: 28px; text-align: right;" if side == "right" else f"left: 28px; text-align: left;"
+            out.append(
+                f'<div class="copy-block side-{align}" id="{prefix}{bi}" data-side="{align}" style="top:{top}px;{pos_css}">'
+                f'<div class="cb-en">{esc(b.get("en", ""))}</div>'
+                f'<div class="cb-cn">{esc(b.get("cn", ""))}</div>'
+                f'<div class="cb-sub">{esc(b.get("sub", ""))}</div>'
+                f'</div>'
+            )
+        return "\n".join(out)
+
+    plates_html = []
+    for p in plate_specs:
+        if p["kind"] == "image":
+            cls = "plate plate-bg" if p["is_bg"] else "plate plate-fg"
+            plates_html.append(f'''
+        <div class="{cls}" id="{p["id"]}">
+          <img class="layer-img" id="{p["imgId"]}" src="{p["asset"]}" alt="{p["id"]}" />
+          <div class="plate-rim" id="{p["rimId"]}"></div>
+        </div>''')
+        elif p["kind"] == "text_back":
+            back_blocks_html = render_blocks_html(back_blocks, "backBlk")
+            plates_html.append(f'''
+        <div class="plate plate-text-back" id="plateTextBack">
+          <div class="plane-inner" id="typoBackPlane">
+            <div class="hero-headline" style="top:{headline.get('top_px', int(poster_h * 0.14))}px; font-size:{headline.get('font_size', int(poster_w * 0.28))}px;">
+              <span class="hl-left" id="hlLeft">{esc(headline.get('left', ''))}</span><span class="hl-right" id="hlRight">{esc(headline.get('right', ''))}</span>
+            </div>
+            {back_blocks_html}
+          </div>
+          <div class="cast-shadow" id="castShadow"></div>
+          <div class="plate-rim" id="rimTextBack"></div>
+        </div>''')
+        elif p["kind"] == "text_front":
+            front_blocks_html = render_blocks_html(front_blocks, "frontBlk")
+            tl_html = f'<div class="corner-tag top-left" id="topLeftTag">{esc(top_left_tag)}</div>' if top_left_tag else ""
+            tr_html = f'<div class="corner-tag top-right" id="topRightTag">{esc(top_right_tag)}</div>' if top_right_tag else ""
+            bl_html = ""
+            if isinstance(bottom_left, dict) and any(bottom_left.values()):
+                bl_html = (
+                    f'<div class="bot-left" id="botLeft">'
+                    f'<div class="pm-brand">{esc(bottom_left.get("brand", ""))}</div>'
+                    f'<div class="pm-name">{esc(bottom_left.get("name", ""))}</div>'
+                    f'<div class="pm-spec">{esc(bottom_left.get("spec", ""))}</div>'
+                    f'</div>'
+                )
+            br_html = ""
+            if isinstance(bottom_right, dict) and any(bottom_right.values()):
+                br_html = (
+                    f'<div class="bot-right" id="botRight">'
+                    f'<div class="slogan-cn">{esc(bottom_right.get("cn", ""))}</div>'
+                    f'<div class="slogan-en">{esc(bottom_right.get("en", ""))}</div>'
+                    f'</div>'
+                )
+            plates_html.append(f'''
+        <div class="plate plate-front" id="plateFront">
+          <div class="plane-inner" id="typoFrontPlane">
+            {tl_html}
+            {tr_html}
+            {front_blocks_html}
+            {bl_html}
+            {br_html}
+          </div>
+          <div class="plate-rim" id="rimFront"></div>
+        </div>''')
+
+    gfonts_tag = f'<link href="{gfonts_url}" rel="stylesheet" />' if gfonts_url else ""
+    local_font_css = f"@font-face {{ font-family: 'LocalCJK'; src: url('{local_cn_font}') format('truetype'); font-weight: 100 900; }}" if local_cn_font else ""
+    radius_px = 0 if canvas_mode == "fullbleed" else 22
+
+    if explode_plates:
+        beat3_js = (
+            "    tl.to(st, { camX: -0.2, camY: 0.08, rotY: DEPTH.sideRy, rotX: 7.5, explode: 1, dolly: 0.65, duration: 1.3, ease: 'power3.inOut' }, 8.05);\n"
+            "    tl.to(st, { rotY: DEPTH.sideRy * 0.86, rotX: 6.2, duration: 1.1, ease: 'sine.inOut' }, 9.35);\n"
+            "    tl.to(st, { camX: 0, camY: 0, rotY: 0, rotX: 0, explode: 0, dolly: 0.45, duration: 1.4, ease: 'power3.inOut' }, 10.5);"
+        )
+    else:
+        beat3_js = "    tl.to(st, { camX: 0, camY: 0, rotY: 0, rotX: 0, dolly: 0.55, duration: 3.6, ease: 'sine.inOut' }, 8.05);"
+
+    html_out = f'''<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=1920, height=1080" />
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <title>3D Spatial Typography Poster</title>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  {gfonts_tag}
   <style>
-    {font_css}
+    {local_font_css}
     * {{ margin: 0; padding: 0; box-sizing: border-box; }}
-    html, body {{ width: 1920px; height: 1080px; overflow: hidden; background: #06080d; font-family: "Noto Sans SC", "Inter", sans-serif; color: #f8fafc; }}
-    #root {{ position: relative; width: 1920px; height: 1080px; overflow: hidden; background: radial-gradient(ellipse 68% 74% at 50% 48%, {bg_center} 0%, #0b0f17 54%, #05070b 100%); }}
-    .ambient-orb {{ position: absolute; left: 50%; top: 48%; width: 1220px; height: 920px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, {accent_glow} 0%, transparent 70%); filter: blur(68px); }}
-    .studio-grid {{ position: absolute; inset: 0; background-image: radial-gradient(rgba(235, 240, 250, 0.11) 1px, transparent 1px); background-size: 32px 32px; mask-image: radial-gradient(circle at 50% 48%, rgba(0,0,0,0.8) 0%, transparent 72%); opacity: 0.55; }}
-    .watermark {{ position: absolute; left: 46px; top: 30px; z-index: 99; font-family: {fonts['mono']}; font-size: 20px; font-weight: 600; letter-spacing: 0.04em; color: rgba(248, 244, 236, 0.26); text-shadow: 0 1px 8px rgba(0,0,0,0.45); }}
-    .poster-slot {{ position: absolute; left: 0; top: 0; width: {card_w}px; height: {card_h}px; z-index: 20; will-change: transform, opacity; }}
-    .poster-rig {{ position: relative; width: {card_w}px; height: {card_h}px; transform-style: preserve-3d; }}
-    .plate {{ position: absolute; inset: 0; width: {card_w}px; height: {card_h}px; border-radius: 20px; overflow: hidden; backface-visibility: hidden; will-change: transform; }}
-    .plate-l1 {{ background: #0a0d12; box-shadow: 0 42px 104px rgba(0,0,0,0.86); }}
-    .plate-border {{ position: absolute; inset: 0; border-radius: 20px; border: 1.5px solid rgba(255,255,255,0.22); pointer-events: none; z-index: 20; }}
-    .layer-l1, .layer-l2, .layer-l3, .cast-shadow {{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }}
-    .layer-l2, .cast-shadow {{ transform-origin: center {l2_origin_y}; }}
-    .cast-shadow {{ filter: brightness(0) blur(18px); opacity: 0.44; mix-blend-mode: multiply; pointer-events: none; }}
-    .layer-l2 {{ filter: drop-shadow(0 20px 32px rgba(0,0,0,0.44)); }}
-    .bottom-scrim {{ position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, transparent 0%, transparent 70%, rgba(5,8,14,0.60) 100%); }}
-    .typo-back-inner, .typo-front-inner {{ position: absolute; inset: 0; pointer-events: none; }}
-    .headline-giant {{ position: absolute; left: 0; right: 0; top: {hl_top}px; padding-right: {hl_pad_right}px; display: flex; justify-content: center; align-items: baseline; font-family: {fonts['display']}; font-weight: 700; font-size: {hl_size}px; line-height: 0.88; letter-spacing: -0.015em; white-space: nowrap; filter: drop-shadow(0 16px 34px rgba(0,0,0,0.48)); }}
-    .hl-left {{ display: inline-block; color: #fffdf9; }}
-    .hl-right {{ display: inline-block; color: {hl_right_color}; }}
-    .mid-left {{ position: absolute; left: 26px; top: {int(left_mid.get('top_px', 360))}px; text-align: left; }}
-    .mid-right {{ position: absolute; right: 26px; top: {int(right_mid.get('top_px', 340))}px; text-align: right; }}
-    .blk-title {{ font-size: 28px; font-weight: 800; letter-spacing: 0.06em; color: #fffdf9; text-shadow: 0 4px 18px rgba(0,0,0,0.65); }}
-    .blk-en {{ margin-top: 3px; font-family: {fonts['mono']}; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: {accent}; text-shadow: 0 2px 12px rgba(0,0,0,0.72); }}
-    .blk-sub {{ margin-top: 5px; font-family: {fonts['spec']}; font-size: 11px; line-height: 1.42; letter-spacing: 0.08em; color: rgba(248,250,252,0.92); text-shadow: 0 2px 12px rgba(0,0,0,0.76); }}
-    .top-right-tag {{ position: absolute; right: 24px; top: 26px; padding: 5px 12px; border-radius: 4px; background: rgba(10,14,22,0.66); border: 1px solid rgba(255,255,255,0.28); font-family: {fonts['mono']}; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: {accent}; }}
-    .bot-left {{ position: absolute; left: 26px; bottom: 26px; display: flex; align-items: flex-end; gap: 14px; }}
-    .barcode-box {{ width: 44px; height: 86px; background: rgba(255,255,255,0.95); border-radius: 3px; padding: 5px 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.5); }}
-    .pm-brand {{ font-family: {fonts['mono']}; font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: {accent}; text-shadow: 0 2px 10px rgba(0,0,0,0.85); }}
-    .pm-name {{ margin-top: 3px; font-size: 19px; font-weight: 800; letter-spacing: 0.04em; color: #ffffff; text-shadow: 0 3px 14px rgba(0,0,0,0.88); }}
-    .pm-spec {{ margin-top: 4px; font-size: 12px; color: rgba(226,232,240,0.88); text-shadow: 0 2px 10px rgba(0,0,0,0.88); }}
-    .bot-right {{ position: absolute; right: 26px; bottom: 26px; text-align: right; }}
-    .slogan-cn {{ font-size: 44px; font-weight: 900; line-height: 1.02; letter-spacing: 0.08em; color: #ffffff; text-shadow: 0 6px 26px rgba(0,0,0,0.84); }}
-    .slogan-en {{ margin-top: 5px; font-family: {fonts['spec']}; font-size: 12px; font-weight: 700; letter-spacing: 0.20em; color: {accent}; text-shadow: 0 2px 12px rgba(0,0,0,0.84); }}
-    .glass-sheen {{ position: absolute; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(118deg, transparent 24%, rgba(255,255,255,0.28) 46%, rgba(255,255,255,0.62) 50%, rgba(255,255,255,0.20) 54%, transparent 76%); background-size: 260% 260%; mix-blend-mode: screen; }}
-    .callouts {{ position: absolute; left: 1190px; top: 300px; width: 540px; display: flex; flex-direction: column; gap: 22px; z-index: 40; opacity: 0; }}
-    .callout-card {{ display: flex; align-items: center; gap: 18px; padding: 17px 22px; border-radius: 18px; background: rgba(12,16,26,0.80); border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(16px); }}
-    .callout-card.hot {{ border-color: {accent}; box-shadow: 0 0 28px {accent_glow}; }}
-    .c-badge {{ font-family: {fonts['mono']}; font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.25); color: #f8fafc; white-space: nowrap; }}
-    .callout-card.hot .c-badge {{ color: {accent}; border-color: {accent}; }}
-    .c-title {{ font-size: 20px; font-weight: 700; color: #f8fafc; }}
-    .c-sub {{ font-size: 14px; color: rgba(203,213,225,0.72); margin-top: 3px; }}
+    html, body {{
+      width: {vid_w}px; height: {vid_h}px; overflow: hidden;
+      background: #060910;
+      font-family: "{f_spec}", "{f_cn}", "LocalCJK", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }}
+    #root {{
+      position: relative; width: {vid_w}px; height: {vid_h}px; overflow: hidden;
+      background: {stage_bg_css};
+      display: flex; align-items: center; justify-content: center;
+    }}
+    .watermark {{
+      position: absolute; top: 24px; left: 30px; z-index: 100;
+      font-family: "{f_spec}", sans-serif; font-size: 16px; font-weight: 600;
+      color: {wm_color}; pointer-events: none;
+    }}
+    .poster-rig {{
+      position: relative; width: {poster_w}px; height: {poster_h}px;
+      transform-style: preserve-3d;
+      transform: perspective(1600px) rotateY(0deg) rotateX(0deg);
+      will-change: transform;
+    }}
+    .plate {{
+      position: absolute; inset: 0; border-radius: {radius_px}px; overflow: hidden;
+      backface-visibility: hidden; will-change: transform, opacity;
+    }}
+    .plate-bg {{ box-shadow: {plate_shadow_css}; }}
+    .plate-fg, .plate-text-back, .plate-front {{ background: transparent; pointer-events: none; }}
+    .layer-img {{
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+      will-change: transform, filter;
+    }}
+    .plane-inner {{ position: absolute; inset: 0; will-change: transform; }}
+    .plate-rim {{
+      position: absolute; inset: 0; border-radius: {radius_px}px;
+      border: 1.5px solid rgba(255, 255, 255, 0); pointer-events: none; z-index: 40;
+    }}
+    .hero-headline {{
+      position: absolute; left: 0; right: 0; text-align: center; line-height: 0.9;
+      font-family: "{f_display}", "{f_cn}", "LocalCJK", sans-serif;
+      font-weight: 900; letter-spacing: -0.02em;
+      color: #ffffff; text-shadow: 0 10px 34px rgba(0,0,0,0.38);
+      white-space: nowrap;
+    }}
+    .hl-left, .hl-right {{ display: inline-block; will-change: transform, opacity; }}
+    .cast-shadow {{
+      position: absolute; inset: 0;
+      background: url('{hero_asset}') center / cover no-repeat;
+      filter: brightness(0) blur(14px);
+      mix-blend-mode: multiply; opacity: 0; pointer-events: none; will-change: transform, opacity;
+    }}
+    .copy-block {{ position: absolute; max-width: 260px; will-change: transform, opacity; }}
+    .cb-en {{ font-family: "{f_mono}", monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; color: {accent}; text-shadow: 0 2px 10px rgba(0,0,0,0.55); }}
+    .cb-cn {{ font-family: "{f_cn}", "LocalCJK", sans-serif; font-size: 24px; font-weight: 800; color: #ffffff; margin-top: 4px; text-shadow: 0 4px 16px rgba(0,0,0,0.62); }}
+    .cb-sub {{ font-family: "{f_spec}", "{f_cn}", "LocalCJK", sans-serif; font-size: 12px; color: rgba(242,247,255,0.88); margin-top: 4px; line-height: 1.45; text-shadow: 0 2px 10px rgba(0,0,0,0.55); }}
+    .corner-tag {{
+      position: absolute; top: 26px; font-family: "{f_mono}", "{f_cn}", "LocalCJK", monospace;
+      font-size: 12.5px; font-weight: 700; letter-spacing: 0.14em; color: rgba(255,255,255,0.92);
+      text-shadow: 0 2px 12px rgba(0,0,0,0.5); will-change: transform, opacity;
+    }}
+    .corner-tag.top-left {{ left: 28px; }}
+    .corner-tag.top-right {{ right: 28px; text-align: right; }}
+    .bot-left {{ position: absolute; left: 28px; bottom: 26px; will-change: transform, opacity; }}
+    .pm-brand {{ font-family: "{f_mono}", monospace; font-size: 11px; letter-spacing: 0.18em; color: {accent}; }}
+    .pm-name {{ font-family: "{f_cn}", "LocalCJK", sans-serif; font-size: 18px; font-weight: 800; color: #ffffff; margin-top: 3px; text-shadow: 0 3px 14px rgba(0,0,0,0.65); }}
+    .pm-spec {{ font-family: "{f_spec}", "{f_cn}", "LocalCJK", sans-serif; font-size: 12px; color: rgba(235,244,255,0.84); margin-top: 3px; }}
+    .bot-right {{ position: absolute; right: 28px; bottom: 24px; text-align: right; will-change: transform, opacity; }}
+    .slogan-cn {{ font-family: "{f_cn}", "LocalCJK", sans-serif; font-size: 38px; font-weight: 900; letter-spacing: 0.06em; color: #ffffff; line-height: 1.04; text-shadow: 0 6px 22px rgba(0,0,0,0.65); }}
+    .slogan-en {{ font-family: "{f_mono}", monospace; font-size: 11.5px; font-weight: 700; letter-spacing: 0.18em; color: {accent}; margin-top: 5px; text-shadow: 0 2px 10px rgba(0,0,0,0.55); }}
   </style>
 </head>
 <body>
-  <div id="root" data-composition-id="main" data-start="0" data-duration="{duration:.1f}" data-fps="60" data-width="1920" data-height="1080">
-    <div class="studio-grid"></div>
-    <div class="ambient-orb"></div>
-    <div class="poster-slot" id="posterSlot">
-      <div class="poster-rig" id="posterRig">
-        <div class="plate plate-l1" id="plateL1">
-          <img class="layer-l1" id="layerL1" src="assets/L1.jpg" />
-          <div class="plate-border" id="borderL1"></div>
-        </div>
-        <div class="plate plate-text-back" id="plateTextBack">
-          <div class="typo-back-inner" id="typoBackPlane">
-            <div class="headline-giant"><span class="hl-left" id="hlLeft">{hl_left}</span><span class="hl-right" id="hlRight">{hl_right}</span></div>
-            <div class="mid-left" id="midLeft"><div class="blk-title">{esc(left_mid.get('title',''))}</div><div class="blk-en">{esc(left_mid.get('en',''))}</div><div class="blk-sub">{esc(left_mid.get('sub',''))}</div></div>
-            <div class="mid-right" id="midRight"><div class="blk-title">{esc(right_mid.get('title',''))}</div><div class="blk-en">{esc(right_mid.get('en',''))}</div><div class="blk-sub">{esc(right_mid.get('sub',''))}</div></div>
-          </div>
-          <img class="cast-shadow" id="castShadow" src="assets/L2.png" />
-          <div class="plate-border" id="borderText"></div>
-        </div>
-        <div class="plate plate-l2" id="plateL2">
-          <img class="layer-l2" id="layerL2" src="assets/L2.png" />
-          <div class="bottom-scrim"></div>
-          <div class="plate-border" id="borderL2"></div>
-        </div>
-{l3_plate_html}
-        <div class="plate plate-front" id="plateFront">
-          <div class="typo-front-inner" id="typoFrontPlane">
-            {f'<div class="top-right-tag" id="topRightTag">{esc(top_right_tag)}</div>' if top_right_tag else ''}
-            <div class="bot-left" id="botLeft">
-              <div>
-                <div class="pm-brand">{esc(bottom_left.get('brand',''))}</div>
-                <div class="pm-name">{esc(bottom_left.get('name',''))}</div>
-                <div class="pm-spec">{esc(bottom_left.get('spec',''))}</div>
-              </div>
-            </div>
-            <div class="bot-right" id="botRight">
-              <div class="slogan-cn">{esc(bottom_right.get('cn',''))}</div>
-              <div class="slogan-en">{esc(bottom_right.get('en',''))}</div>
-            </div>
-          </div>
-          <div class="glass-sheen" id="glassSheen"></div>
-        </div>
-      </div>
+  <div id="root" data-composition-id="poster-3d" data-width="{vid_w}" data-height="{vid_h}" data-start="0" data-duration="{duration}">
+    {f'<div class="watermark">{esc(watermark)}</div>' if watermark else ''}
+    <div class="poster-rig" id="posterRig">
+      {"".join(plates_html)}
     </div>
-    <div class="callouts" id="callouts">
-{callout_html}
-    </div>
-    <div class="watermark">{esc(watermark)}</div>
   </div>
   <script>
-    const DEPTH_PRESETS = {json.dumps(DEPTH_PRESETS)};
-    const DEPTH = DEPTH_PRESETS["{intensity}"];
-    const HAS_L3 = {str(has_l3).lower()};
-    const LEVITATE = {str(levitate_l2).lower()};
-    const CW = {card_w}, CH = {card_h};
+    const DEPTH = {json.dumps(depth)};
+    const PLATES = {json.dumps(plate_specs)};
+    const LEVITATE = {json.dumps(levitate_hero)};
+    const EXPLODE_ENABLED = {json.dumps(explode_plates)};
+    const MOTION_STYLE = {json.dumps(motion_style)};
+    const DURATION = {duration};
 
-    const $ = id => document.getElementById(id);
-    $('layerL1').style.filter = `blur(${{DEPTH.blurL1}}px)`;
+    const rig = document.getElementById('posterRig');
+    const castShadow = document.getElementById('castShadow');
+    const plateEls = PLATES.map((p, idx) => ({{
+      spec: p,
+      idx,
+      el: document.getElementById(p.id),
+      img: p.imgId ? document.getElementById(p.imgId) : null,
+      rim: document.getElementById(p.rimId),
+      plane: p.kind === 'text_back' ? document.getElementById('typoBackPlane') : (p.kind === 'text_front' ? document.getElementById('typoFrontPlane') : null),
+    }}));
 
-    const anim = {{
-      t: 0, px: 960, py: 540, pScale: 1.0, pRy: 0, pRx: 0, explode: 0,
-      hlLX: -280, hlLO: 0, hlRX: 280, hlRO: 0,
-      mlX: -220, mlO: 0, mrX: 220, mrO: 0,
-      trX: 180, trO: 0, blX: -240, blO: 0, brX: 240, brO: 0,
-      camActive: 0, dolly: 0, sheenO: 0, sheenPos: 0, coO: 0, coX: 40
-    }};
+    const st = {{ camX: 0, camY: 0, rotY: 0, rotX: 0, dolly: 0, explode: 0, levPhase: 0, blurL1: 0 }};
 
     function renderFrame() {{
-      const t = anim.t;
-      $('posterSlot').style.transform = `translate(${{(anim.px - CW/2).toFixed(2)}}px, ${{(anim.py - CH/2).toFixed(2)}}px) scale(${{anim.pScale.toFixed(4)}})`;
-      $('posterRig').style.transform = `perspective(1400px) rotateX(${{anim.pRx.toFixed(3)}}deg) rotateY(${{anim.pRy.toFixed(3)}}deg)`;
+      const rigScale = 1.0 - 0.08 * st.explode;
+      rig.style.transform = `perspective(1600px) scale(${{rigScale.toFixed(4)}}) rotateY(${{st.rotY.toFixed(3)}}deg) rotateX(${{st.rotX.toFixed(3)}}deg)`;
 
-      const ex = anim.explode;
-      $('plateL1').style.transform       = `translateZ(${{(-DEPTH.explodeZ * 0.94 * ex).toFixed(2)}}px)`;
-      $('plateTextBack').style.transform = `translateZ(${{(1 - (HAS_L3 ? DEPTH.explodeZ * 0.18 * ex : 0)).toFixed(2)}}px)`;
-      $('plateL2').style.transform       = `translateZ(${{(2 + DEPTH.explodeZ * (HAS_L3 ? 0.48 : 0.96) * ex).toFixed(2)}}px)`;
-      if (HAS_L3) $('plateL3').style.transform = `translateZ(${{(3 + DEPTH.explodeZ * 1.02 * ex).toFixed(2)}}px)`;
-      $('plateFront').style.transform    = `translateZ(${{(4 + DEPTH.explodeZ * 1.22 * ex).toFixed(2)}}px)`;
+      let heroTx = 0, heroTy = 0, heroScale = 1.08, backTx = 0, backTy = 0;
 
-      $('borderText').style.opacity = ex > 0.01 ? '1' : '0';
-      $('borderL2').style.opacity = ex > 0.01 ? '1' : '0';
-      if (HAS_L3) $('borderL3').style.opacity = ex > 0.01 ? '1' : '0';
+      for (const item of plateEls) {{
+        const p = item.spec;
+        // Strictly monotonic Z-ordering: base micro-offset + explosion span -> 0 plane intersection!
+        const baseZ = (item.idx - plateEls.length * 0.5) * 2.5;
+        const z = baseZ + p.norm * (DEPTH.explodeSpan * 0.5) * st.explode;
+        item.el.style.transform = `translateZ(${{z.toFixed(2)}}px)`;
+        if (item.rim) {{
+          item.rim.style.borderColor = `rgba(255, 255, 255, ${{(0.44 * st.explode).toFixed(3)}})`;
+        }}
 
-      const wt = Math.max(0, t - 1.0) * 1.02;
-      const camX = Math.sin(wt) * anim.camActive;
-      const camY = Math.cos(wt * 0.74) * anim.camActive;
-      const d = anim.dolly;
+        const tx = st.camX * DEPTH.maxX * p.norm;
+        const ty = st.camY * DEPTH.maxY * p.norm;
 
-      $('layerL1').style.transform = `translate3d(${{(-camX * DEPTH.l1X).toFixed(2)}}px, ${{( -camY * DEPTH.l1Y).toFixed(2)}}px, 0) scale(${{(1.28 + d * DEPTH.dollyL1).toFixed(4)}})`;
-      $('typoBackPlane').style.transform = `translate3d(${{(-camX * DEPTH.textX).toFixed(2)}}px, ${{( -camY * 4.5).toFixed(2)}}px, 0) scale(${{(1.0 + d * 0.04).toFixed(4)}})`;
-
-      $('hlLeft').style.transform = `translate3d(${{anim.hlLX.toFixed(2)}}px, 0, 0)`; $('hlLeft').style.opacity = anim.hlLO.toFixed(4);
-      $('hlRight').style.transform = `translate3d(${{anim.hlRX.toFixed(2)}}px, 0, 0)`; $('hlRight').style.opacity = anim.hlRO.toFixed(4);
-      $('midLeft').style.transform = `translate3d(${{anim.mlX.toFixed(2)}}px, 0, 0)`; $('midLeft').style.opacity = anim.mlO.toFixed(4);
-      $('midRight').style.transform = `translate3d(${{anim.mrX.toFixed(2)}}px, 0, 0)`; $('midRight').style.opacity = anim.mrO.toFixed(4);
-
-      const levY = LEVITATE ? Math.sin(t * 1.65) * DEPTH.levY * anim.camActive : 0;
-      const levR = LEVITATE ? Math.sin(t * 1.2) * DEPTH.levRot * anim.camActive : 0;
-      const l2x = camX * DEPTH.l2X, l2y = camY * DEPTH.l2Y + levY;
-      const l2s = (LEVITATE ? 1.06 : 1.14) + d * DEPTH.dollyL2;
-      $('layerL2').style.transform = `translate3d(${{l2x.toFixed(2)}}px, ${{l2y.toFixed(2)}}px, 0) rotate(${{levR.toFixed(3)}}deg) scale(${{l2s.toFixed(4)}})`;
-
-      $('castShadow').style.opacity = (0.44 * anim.hlLO * (1 - ex * 0.72)).toFixed(4);
-      $('castShadow').style.transform = `translate3d(${{(l2x - camX * DEPTH.shadowShift + 14).toFixed(2)}}px, ${{(l2y + 20).toFixed(2)}}px, 0) rotate(${{levR.toFixed(3)}}deg) scale(${{(l2s * 1.02).toFixed(4)}})`;
-
-      if (HAS_L3) {{
-        $('layerL3').style.transform = `translate3d(${{(camX * DEPTH.l3X).toFixed(2)}}px, ${{(camY * DEPTH.l3Y).toFixed(2)}}px, 0) scale(${{(1.20 + d * DEPTH.dollyL3).toFixed(4)}})`;
+        if (p.kind === 'image' && item.img) {{
+          const baseScale = p.is_bg ? 1.20 : 1.08;
+          const dollyDelta = p.is_bg ? DEPTH.dollyBg * st.dolly : DEPTH.dollyFg * ((p.norm + 1) * 0.5) * st.dolly;
+          const sc = baseScale + dollyDelta;
+          let levY = 0, levR = 0;
+          if (p.is_hero && LEVITATE) {{
+            levY = Math.sin(st.levPhase) * DEPTH.levY;
+            levR = Math.cos(st.levPhase * 0.7) * DEPTH.levRot;
+          }}
+          item.img.style.transform = `translate3d(${{tx.toFixed(2)}}px, ${{(ty + levY).toFixed(2)}}px, 0) rotate(${{levR.toFixed(2)}}deg) scale(${{sc.toFixed(4)}})`;
+          if (p.is_bg) item.img.style.filter = `blur(${{st.blurL1.toFixed(2)}}px)`;
+          if (p.is_hero) {{ heroTx = tx; heroTy = ty + levY; heroScale = sc; }}
+        }} else if (item.plane) {{
+          item.plane.style.transform = `translate3d(${{tx.toFixed(2)}}px, ${{ty.toFixed(2)}}px, 0)`;
+          if (p.kind === 'text_back') {{ backTx = tx; backTy = ty; }}
+        }}
       }}
 
-      $('typoFrontPlane').style.transform = `translate3d(${{(camX * 7).toFixed(2)}}px, ${{(camY * 3).toFixed(2)}}px, 0)`;
-      if ($('topRightTag')) {{ $('topRightTag').style.transform = `translate3d(${{anim.trX.toFixed(2)}}px, 0, 0)`; $('topRightTag').style.opacity = anim.trO.toFixed(4); }}
-      $('botLeft').style.transform = `translate3d(${{anim.blX.toFixed(2)}}px, 0, 0)`; $('botLeft').style.opacity = anim.blO.toFixed(4);
-      $('botRight').style.transform = `translate3d(${{anim.brX.toFixed(2)}}px, 0, 0)`; $('botRight').style.opacity = anim.brO.toFixed(4);
-
-      $('glassSheen').style.opacity = anim.sheenO.toFixed(4);
-      $('glassSheen').style.backgroundPosition = `${{anim.sheenPos.toFixed(1)}}% ${{anim.sheenPos.toFixed(1)}}%`;
-      $('callouts').style.opacity = anim.coO.toFixed(4);
-      $('callouts').style.transform = `translate3d(${{anim.coX.toFixed(2)}}px, 0, 0)`;
+      if (castShadow) {{
+        const sx = (heroTx - backTx) * 0.65 + st.camX * DEPTH.shadowShift * 0.4;
+        const sy = (heroTy - backTy) * 0.65 + 10;
+        castShadow.style.transform = `translate3d(${{sx.toFixed(2)}}px, ${{sy.toFixed(2)}}px, 0) scale(${{heroScale.toFixed(4)}})`;
+      }}
     }}
 
-    window.__timelines = window.__timelines || {{}};
     const tl = gsap.timeline({{ paused: true, onUpdate: renderFrame }});
-    tl.to(anim, {{ t: {duration:.1f}, duration: {duration:.1f}, ease: 'none' }}, 0);
-    tl.fromTo(anim, {{ pScale: 0.96 }}, {{ pScale: 1.02, duration: 1.0, ease: 'power2.out' }}, 0);
-    tl.to(anim, {{ sheenO: 0.72, sheenPos: 45, duration: 0.36, ease: 'power2.out' }}, 1.05);
-    tl.to(anim, {{ sheenO: 0, sheenPos: 112, duration: 0.52, ease: 'power2.in' }}, 1.41);
-    tl.to(anim, {{ hlLX: 0, hlLO: 1, duration: 1.05, ease: 'power4.out' }}, 1.15);
-    tl.to(anim, {{ hlRX: 0, hlRO: 1, duration: 1.05, ease: 'power4.out' }}, 1.15);
-    tl.to(anim, {{ mlX: 0, mlO: 1, duration: 0.92, ease: 'power3.out' }}, 1.50);
-    tl.to(anim, {{ mrX: 0, mrO: 1, duration: 0.92, ease: 'power3.out' }}, 1.62);
-    tl.to(anim, {{ trX: 0, trO: 1, duration: 0.85, ease: 'power3.out' }}, 1.55);
-    tl.to(anim, {{ blX: 0, blO: 1, duration: 0.95, ease: 'power3.out' }}, 1.85);
-    tl.to(anim, {{ brX: 0, brO: 1, duration: 1.00, ease: 'power4.out' }}, 1.96);
-    tl.to(anim, {{ camActive: 1.0, duration: 1.15, ease: 'power2.inOut' }}, 1.25);
-    tl.to(anim, {{ dolly: 1.0, duration: {(duration - 1.8):.1f}, ease: 'sine.inOut' }}, 1.35);
-    tl.to(anim, {{ px: 750, pRy: DEPTH.sideRy, pRx: 6, pScale: 0.89, explode: 1.0, duration: 1.05, ease: 'power3.inOut' }}, 5.10);
-    tl.to(anim, {{ coO: 1, coX: 0, duration: 0.60, ease: 'power3.out' }}, 5.55);
-    tl.to(anim, {{ pRy: DEPTH.sideRy + 6, pRx: 8, duration: 1.65, ease: 'sine.inOut' }}, 6.20);
-    tl.to(anim, {{ coO: 0, coX: 30, duration: 0.40, ease: 'power2.in' }}, 8.30);
-    tl.to(anim, {{ px: 960, pRy: 0, pRx: 0, pScale: 1.03, explode: 0, duration: 1.10, ease: 'power3.inOut' }}, 8.50);
-    window.__timelines['main'] = tl;
-    tl.seek(0);
+
+    // Initial hidden states for entrance (bilateral in showcase mode; soft fade in subtle mode)
+    const dx = MOTION_STYLE === 'subtle' ? 18 : 110;
+    gsap.set('#hlLeft', {{ opacity: 0, x: -dx }});
+    gsap.set('#hlRight', {{ opacity: 0, x: dx }});
+    gsap.set('.copy-block[data-side="left"]', {{ opacity: 0, x: -dx * 0.6 }});
+    gsap.set('.copy-block[data-side="right"]', {{ opacity: 0, x: dx * 0.6 }});
+    gsap.set('#topLeftTag, #botLeft', {{ opacity: 0, x: -dx * 0.5 }});
+    gsap.set('#topRightTag, #botRight', {{ opacity: 0, x: dx * 0.5 }});
+    gsap.set('#castShadow', {{ opacity: 0 }});
+
+    // Beat 1: Clean hero breath & typography entrance
+    tl.to(st, {{ dolly: 0.16, duration: 1.0, ease: 'power2.out' }}, 0);
+    tl.to(['#hlLeft', '#hlRight'], {{ opacity: 1, x: 0, duration: 0.92, ease: 'power3.out' }}, 0.85);
+    tl.to('#castShadow', {{ opacity: 0.58, duration: 0.80, ease: 'power2.out' }}, 1.05);
+    tl.to('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', {{ opacity: 1, x: 0, duration: 0.72, stagger: 0.08, ease: 'power3.out' }}, 1.25);
+
+    // Beat 2: Steady 3D commercial parallax sweep
+    tl.to(st, {{ camX: 0.90, camY: 0.30, rotY: DEPTH.orbitRy, rotX: -DEPTH.orbitRx, dolly: 0.65, blurL1: DEPTH.blurL1, duration: 2.8, ease: 'sine.inOut' }}, 2.2);
+    tl.to(st, {{ camX: -0.92, camY: -0.26, rotY: -DEPTH.orbitRy, rotX: DEPTH.orbitRx, dolly: 1.0, duration: 3.0, ease: 'sine.inOut' }}, 5.0);
+    tl.to(st, {{ levPhase: Math.PI * 3.5, duration: DURATION, ease: 'none' }}, 0);
+
+    // Beat 3: Motion finale (configured by motion_style / explode_plates)
+{beat3_js}
+
+    window.__timelines = window.__timelines || {{}};
+    window.__timelines['poster-3d'] = tl;
     renderFrame();
   </script>
 </body>
 </html>
 '''
-    out_html = os.path.join(vd, "index.html")
-    with open(out_html, "w", encoding="utf-8") as f:
+
+    with open(os.path.join(vd, "index.html"), "w", encoding="utf-8") as f:
         f.write(html_out)
-    print(f"Built HyperFrames 3D poster project in: {vd} (intensity={intensity}, card={card_w}x{card_h}, L3={has_l3})")
+    with open(os.path.join(vd, "hyperframes.json"), "w", encoding="utf-8") as f:
+        json.dump({"name": "poster-3d", "version": "2.0.0", "entry": "index.html", "width": vid_w, "height": vid_h, "fps": fps, "duration": duration}, f, indent=2)
+
+    print(json.dumps({
+        "project_dir": vd,
+        "canvas": f"{vid_w}x{vid_h}",
+        "poster_size": f"{poster_w}x{poster_h}",
+        "layers_count": n_layers,
+        "depth_intensity": depth_key,
+        "motion_style": motion_style,
+        "stage_theme": stage_theme,
+        "fonts": {"display": f_display, "spec": f_spec, "mono": f_mono, "chinese": f_cn},
+    }, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
