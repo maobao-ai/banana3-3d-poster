@@ -45,15 +45,16 @@ See [font-catalog-50.md](./font-catalog-50.md) for the complete **50 curated Goo
   - Indigo denim / midnight studio cyclorama → Brushed Silver Metallic gradient (`#ffffff → #8a9cb6`) + Smoked Chrome vertical fade (`rgba(196,214,242,0.8) → rgba(16,32,68,0.03)`) + Frosted Dark-Navy Glass CTA Pill
 - Keep clean studio floors free of unnecessary footer text when minimalist product elegance works better (e.g., luxury 3C hardware shots).
 
-### Dimension 5 — Explicit Z-Layer Assignment (Front + Back Sandwich — CRITICAL!)
-- **NEVER place all typography behind the hero subject (`L2`)** — doing so flattens spatial depth and makes the poster feel one-dimensional!
-- Explicitly assign EVERY text element in `poster_config.json` to either the **Back Layer** or the **Front Foreground Layer** so the subject is **physically sandwiched BETWEEN back and front typography**:
+### Dimension 5 — Context-Driven Z-Layer Assignment (空间层级规划)
+- **Explicit Decision Required**: Actively decide the Z-depth plane of every text block rather than reflexively dumping all copy onto a single plane.
+- **Default Front + Back Preference**: In most commercial posters, sandwiching the subject between a back giant display headline (`plate-text-back`, `Z < L2`) and foreground selling-point/brand copy (`plate-front`, `Z > L2`) delivers the strongest 3D depth.
+- **Context-First Override**: Let the image's real **spatial geometry, subject/character relationship, core selling points, and layout composition** determine the final placement (for example: framing a CTA pill *behind* a headphone headband arch, slotting copy *between* `L2` and foreground `L3` rocks/foliage, or keeping an ultra-minimal luxury ad single-plane when cleaner).
 
-| Spatial Plane | Z-Order vs. Subject (`L2`) | Parallax Speed | What Belongs Here |
+| Typical Spatial Plane | Z-Order vs. Subject (`L2`) | Typical Parallax | Common Role (Adapt to Composition) |
 | :--- | :--- | :--- | :--- |
-| **`plate-text-back`（背后文字层）** | **Behind `L2` (`Z < L2`)** | Slower than `L2` (e.g. `±8px`) | **ONLY** the giant hero display word(s) (`VOGUE`, `SOLAR`, `AIR 01`, `PURE / SOUND`) + optional inside-arch CTA pill (`LISTEN NOW`) that interact physically with the subject's silhouette & cast shadows. |
-| **`plate-l2`（主角层）** | **Middle (`Z = L2`)** | Medium (`±16–36px`) | Native RGBA isolated hero portrait or product. |
-| **`plate-front`（前景文字层）** | **Physically IN FRONT of `L2` (`Z > L2`)** | **Faster than `L2`** (e.g. `±24–42px`) | Brand wordmarks (`SONiQ`), top-left/top-right selling-point & spec badges (`AERO-04 · UV400`, `零重力缓震科技`, `丹宁限定 · ANC`), mid selling-point callouts (`超广角镜框`, `无界视野`), model/edition nameplates, and bottom Chinese hero slogans (`破界视角`, `踏空而行`). |
+| **`plate-text-back`（背景文案层）** | **Behind `L2` (`Z < L2`)** | Slower than `L2` | Giant hero display word(s) interacting with hair/silhouettes & cast shadows, or architectural inside-arch elements (e.g. `LISTEN NOW` behind headphone hinges). |
+| **`plate-l2`（主角层）** | **Middle (`Z = L2`)** | Medium | Native RGBA isolated hero portrait or product. |
+| **`plate-front`（前景文案层）** | **In front of `L2` (`Z > L2`)** | Faster than `L2` | Brand wordmarks, top selling-point/spec badges, mid callouts, model nameplates, and bottom hero slogans when foreground depth strengthens the composition. |
 
 > **Why this works**: When the 3D camera pans or explodes into angled glass plates, viewers immediately perceive **3+ distinct depth planes** (`Background` ← `Back Giant Headline` ← `Subject` ← `Front Commercial Copy`), creating unmistakable luxury ad dimensionality.
 
