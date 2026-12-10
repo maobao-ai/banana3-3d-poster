@@ -19,7 +19,8 @@ Before writing a single line of HTML/CSS for a 3D spatial poster, first analyze 
   - **Fashion Magazine (`VOGUE`)**: `服饰与美容` / `NEW ERA · 摩登建筑美学` / `摩登新纪`
 - **Language Modes**: Default to **Bilingual Chinese-English (`中英混排`)**; adapt cleanly to pure English or pure Chinese if requested.
 
-### Dimension 2 — Category → Font Family Pairing
+### Dimension 2 — Category → Font Family Pairing (Full 50-Font Catalog)
+See [font-catalog-50.md](./font-catalog-50.md) for the complete **50 curated Google Fonts** across 10 commercial verticals (Luxury Magazine Serif, Avant-Garde Streetwear Wide, Athletic/Sneakers Condensed, 3C Audio/Tech Wide, Apple Minimalist Neo-Grotesk, Beauty/Fragrance, Technical Mono, Retro Cinema/Slab, Signature/Brush Accents, and Chinese Commercial Pairings). Quick core pairings:
 | Category | Primary Back Display Font | Secondary / Spec Font | Chinese Pairing | Reference Feel |
 | :--- | :--- | :--- | :--- | :--- |
 | **High-Fashion Magazine** (Editorial Portrait / Architecture) | `Playfair Display` (700/900 Didone serif) | `Montserrat` / `Inter` | `Noto Serif SC` + `Noto Sans SC` | *VOGUE* / *Harper's Bazaar* |
