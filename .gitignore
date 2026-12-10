@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+3d-poster-tasks/
+.DS_Store
+Thumbs.db
