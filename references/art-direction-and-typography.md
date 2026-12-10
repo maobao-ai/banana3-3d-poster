@@ -1,39 +1,54 @@
 # Commercial Art Direction, Typography & 3D Depth Reference
 
-## 1. The 4-Step Commercial Art Direction Framework
+## 1. The 5-Dimension Selling-Point-Driven Copy & Art Direction Framework
 
-Before writing a single line of HTML/CSS for a 3D spatial poster, evaluate the image across these 4 pillars:
+Before writing a single line of HTML/CSS for a 3D spatial poster, first analyze **what the product is selling** (material, silhouette, technology, lifestyle benefit), then explicitly plan all **5 dimensions** — **Copy Content, Font Pairing, Layout Geometry, Visual Styling, and Z-Layer Assignment**:
 
-### Pillar A — Category → Font Family Pairing
+### Dimension 1 — Copy Content (Product Selling-Point Driven)
+- **BANNED**: Generic filler text, red discount stickers, "限时抢购", "爆款推荐", "9.9包邮", cluttered text walls.
+- **REQUIRED**: Derive every English and Chinese line directly from the product's visual & functional selling points:
+  - **Eyewear (`SOLAR`)**: `AERO-04 · UV400` / `超广角镜框` / `无界视野 · POLARIZED` / `破界视角`
+  - **Sneakers (`AIR 01`)**: `零重力缓震科技` / `ULTRA-LIGHT CUSHION` / `踏空而行`
+  - **3C Denim Headphones (`SONiQ`)**: `BEYOND NOISE` / `PURE SOUND` / `LISTEN NOW` / `丹宁限定 · ANC`
+  - **Fashion Magazine (`VOGUE`)**: `服饰与美容` / `NEW ERA · 摩登建筑美学` / `摩登新纪`
+- **Language Modes**: Default to **Bilingual Chinese-English (`中英混排`)**; adapt cleanly to pure English or pure Chinese if requested.
+
+### Dimension 2 — Category → Font Family Pairing
 | Category | Primary Back Display Font | Secondary / Spec Font | Chinese Pairing | Reference Feel |
 | :--- | :--- | :--- | :--- | :--- |
-| **High-Fashion Magazine** (Editorial Portrait / Architecture) | `Playfair Display` (700/900 Didone serif) | `Montserrat` (500/700) | `Noto Sans SC` (800/900) | *VOGUE* / *Harper's Bazaar* |
-| **Eyewear / Tech / Y2K Streetwear** | `Oswald` (700 condensed bold) | `JetBrains Mono` (700) | `Noto Sans SC` (800/900) | *Gentle Monster* / *Oakley* / *Apple* |
-| **Sneakers / Sports / Industrial Hardware** | `Oswald` (700 heavy) | `JetBrains Mono` (700) + `Montserrat` | `Noto Sans SC` (800/900) | *Nike SNKRS* / *Off-White* |
+| **High-Fashion Magazine** (Editorial Portrait / Architecture) | `Playfair Display` (700/900 Didone serif) | `Montserrat` / `Inter` | `Noto Serif SC` + `Noto Sans SC` | *VOGUE* / *Harper's Bazaar* |
+| **Eyewear / Y2K Streetwear** | `Syne` (800 wide avant-garde) or `Oswald` | `Space Grotesk` / `JetBrains Mono` | `Noto Sans SC` (800/900) | *Gentle Monster* / *Oakley* |
+| **Sneakers / Sports / Athletic** | `Space Grotesk` (700) / `Oswald` (700 heavy) | `JetBrains Mono` (700) | `Noto Sans SC` (800/900) | *Nike SNKRS* / *Off-White* |
+| **3C Audio / Hardware / Tech** | `Orbitron` (800/900 wide squared geometric) | `Inter` / `Michroma` | `Noto Sans SC` (600/800) | *Apple AirPods Max* / *Sony* / *boAt* |
 | **Eastern Cinema / Fantasy / Wuxia** | `Playfair Display` or `Noto Serif SC` | `Montserrat` | `Noto Serif SC` / `Noto Sans SC` | *Ghost of Tsushima* / Film Posters |
 
-### Pillar B — Color Sampling from Artwork Highlights
-- **NEVER invent random clashing neon colors!**
-- Extract the accent color directly from the image's natural light highlights:
+### Dimension 3 — Layout Geometry & The 20%–35% Golden Occlusion Law
+- **Silhouette-Driven Placement**: Match layout geometry to the subject's real contours and negative space:
+  - **Hollow Arch / Headband Opening** (headphones, raised arm holding sunglasses): Thread the giant display headline behind the arch and optionally frame a crisp CTA pill right inside the open window.
+  - **Editorial Portrait / Standing Model**: Anchor masthead at top with 20%–35% hair/head overlap, flank with left/right editorial blocks, and anchor issue/model nameplate + hero slogan at bottom corners.
+  - **Isolated Floating Product** (sneakers, bottles, gadgets): Keep clean breathing room around the product silhouette; NEVER bury a second big back-layer word behind a wide torso/shoe body where 70%+ gets occluded into illegible fragments.
+- **20%–35% Golden Occlusion Law**: The back hero headline MUST remain **instantly readable within 0.2 seconds**; overlap ONLY 20%–35% of the letters.
+- **Bilateral Kinetic Entrance**: Slide left-side elements from the left edge and right-side elements from the right edge (or counter-slide stacked lines left vs. right) into lock.
+
+### Dimension 4 — Visual Styling & Highlight Color Sampling
+- **NEVER invent random clashing neon colors!** Sample accent colors directly from the image's real highlights and material finish:
   - Warm autumn sunlight / caramel fabric → Champagne Gold (`#fde8c4`)
-  - Clear sky / metallic silver chrome → Glacial Sky Blue (`#7dd3fc`) + Liquid Silver gradient
-  - Molten amber studio rim light / canyon rocks → Fiery Amber (`#fb923c` / `#fed7aa`)
-  - Purple moonlight / twilight flora → Soft Lavender (`#d8b4fe`)
+  - Clear sky / metallic silver chrome → Glacial Sky Blue (`#7dd3fc`) + Crisp White
+  - Molten amber studio rim light / canyon rocks → Fiery Amber (`#fb923c` → `#fff5e6` gradient)
+  - Indigo denim / midnight studio cyclorama → Brushed Silver Metallic gradient (`#ffffff → #8a9cb6`) + Smoked Chrome vertical fade (`rgba(196,214,242,0.8) → rgba(16,32,68,0.03)`) + Frosted Dark-Navy Glass CTA Pill
+- Keep clean studio floors free of unnecessary footer text when minimalist product elegance works better (e.g., luxury 3C hardware shots).
 
-### Pillar C — The 20%–35% Golden Occlusion Law
-- **CRITICAL**: The giant display headline sandwiched behind the hero (`L2`) MUST remain **instantly readable within 0.2 seconds**!
-- Position the hero word vertically so the subject's hair crown, hat brim, sunglasses rim, or sneaker collar overlaps **ONLY 20%–35%** of the letters.
-- **NEVER** stack a second big back-layer word behind a wide torso/shoe body where 70%+ gets blocked into illegible ghost fragments.
-- Place high-information density elements (**vertical magazine barcode, SKU/model nameplate, 4-char Chinese hero slogan**) on the **Front Print Layer (`plate-front`)** over the darkest/calmest bottom corner with a subtle bottom scrim.
+### Dimension 5 — Explicit Z-Layer Assignment (Front + Back Sandwich — CRITICAL!)
+- **NEVER place all typography behind the hero subject (`L2`)** — doing so flattens spatial depth and makes the poster feel one-dimensional!
+- Explicitly assign EVERY text element in `poster_config.json` to either the **Back Layer** or the **Front Foreground Layer** so the subject is **physically sandwiched BETWEEN back and front typography**:
 
-### Pillar D — Anti-Cheap-Promo Copy Architecture
-- **BANNED**: Red discount stickers, "限时抢购", "爆款推荐", "9.9包邮", cluttered walls of text.
-- **STANDARD LUXURY COVER GRID**:
-  1. **Giant Back Hero Word** (split left half + right half, gliding in bilaterally from both edges to lock behind the subject!)
-  2. **2 Clean Mid/Upper Spec or Mood Blocks** (left-aligned on left edge, right-aligned on right edge — sliding in from their respective edges)
-  3. **Bottom-Left Vertical Barcode + Model/Issue Nameplate** (slides in from left)
-  4. **Bottom-Right Hero Slogan** (4-character Chinese impact headline + tracked English subline — slides in from right)
-- **Language Modes**: Default to **Bilingual Chinese-English (`中英混排`)** for Chinese social/e-commerce audiences; switch cleanly to pure English or pure Chinese if the user asks.
+| Spatial Plane | Z-Order vs. Subject (`L2`) | Parallax Speed | What Belongs Here |
+| :--- | :--- | :--- | :--- |
+| **`plate-text-back`（背后文字层）** | **Behind `L2` (`Z < L2`)** | Slower than `L2` (e.g. `±8px`) | **ONLY** the giant hero display word(s) (`VOGUE`, `SOLAR`, `AIR 01`, `PURE / SOUND`) + optional inside-arch CTA pill (`LISTEN NOW`) that interact physically with the subject's silhouette & cast shadows. |
+| **`plate-l2`（主角层）** | **Middle (`Z = L2`)** | Medium (`±16–36px`) | Native RGBA isolated hero portrait or product. |
+| **`plate-front`（前景文字层）** | **Physically IN FRONT of `L2` (`Z > L2`)** | **Faster than `L2`** (e.g. `±24–42px`) | Brand wordmarks (`SONiQ`), top-left/top-right selling-point & spec badges (`AERO-04 · UV400`, `零重力缓震科技`, `丹宁限定 · ANC`), mid selling-point callouts (`超广角镜框`, `无界视野`), model/edition nameplates, and bottom Chinese hero slogans (`破界视角`, `踏空而行`). |
+
+> **Why this works**: When the 3D camera pans or explodes into angled glass plates, viewers immediately perceive **3+ distinct depth planes** (`Background` ← `Back Giant Headline` ← `Subject` ← `Front Commercial Copy`), creating unmistakable luxury ad dimensionality.
 
 ---
 
@@ -46,7 +61,7 @@ To achieve **real 3D multi-plate physical separation** during the 32° side insp
   - `plate-text-back`: Giant sandwiched headline + dynamic `L2` cast shadow (`translateZ(1px)`)
   - `plate-l2`: Native RGBA hero cutout (`translateZ(2 + explodeZ * 0.96 * ex)`)
   - `plate-l3` *(optional)*: Extreme foreground framing objects like boulders/foliage (`translateZ(3 + explodeZ * 1.05 * ex)`)
-  - `plate-front`: Front print typography + vertical barcode + glass sheen (`translateZ(4 + explodeZ * 1.22 * ex)`)
+  - `plate-front`: Front foreground ad copy + model/edition nameplate + glass sheen (`translateZ(4 + explodeZ * 1.22 * ex)`)
 - When `explode == 0`, all plates sit flush together with zero gaps; when `explode == 1`, they pop cleanly apart into real floating glass sheets!
 
 ---

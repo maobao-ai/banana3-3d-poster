@@ -4,13 +4,15 @@ description: >-
   Turn ONE flat portrait, product photo, or editorial artwork into a 60fps
   Vogue-magazine / luxury-ecommerce 3D spatial typography motion poster using
   Nano Banana 3 native RGBA layer decomposition (max 3 concurrent calls) and
-  HyperFrames 3D multi-plate rendering. Automatically applies commercial art
-  direction (category-matched font pairing, highlight palette sampling, 20-35%
-  golden occlusion behind hair/products, bilateral left/right text entry,
-  3-tier 3D depth presets defaulting to high, reverse Dolly-Zoom, and 32-degree
-  true 3D glass-plate explosion). Use whenever the user sends an image and asks
-  to make a 3D magazine cover, text-behind-subject poster, luxury e-commerce
-  motion ad, or Apple/Vogue spatial typography video.
+  HyperFrames 3D multi-plate rendering. Automatically applies selling-point-driven
+  commercial art direction (product selling-point copywriting, category-matched
+  font pairing, silhouette-aware layout, material-matched visual styling, explicit
+  front/back Z-layer assignment sandwiching the subject between back giant display
+  type and front floating ad copy, 20-35% golden occlusion, bilateral left/right
+  text entry, 3-tier 3D depth presets, reverse Dolly-Zoom, and true 3D glass-plate
+  explosion). Use whenever the user sends an image and asks to make a 3D magazine
+  cover, text-behind-subject poster, luxury e-commerce motion ad, or Apple/Vogue
+  spatial typography video.
 ---
 
 # Banana 3 → 3D Spatial Typography Poster Skill (`banana3-3d-poster`)
@@ -55,12 +57,16 @@ Read [art-direction-and-typography.md](./references/art-direction-and-typography
 1. **Optimal Layer Count (typically 2–3 layers)**:
    - **2 layers** (portraits, fashion, eyewear held by model): `L1` clean inpainted background + `L2` native RGBA hero (keep connected arms/props together on `L2` to prevent floating-joint seams!).
    - **3 layers** (products framed by foreground rocks, foliage, railings): `L1` clean deep background + `L2` isolated hero product (enables independent weightless levitation!) + `L3` extreme foreground framing objects.
-2. **4-Step Commercial Typography Direction**:
-   - **Category → Font Pairing**: High-fashion magazine → `Playfair Display` + `Noto Sans SC`; Eyewear / Sneakers / Tech → `Oswald` + `JetBrains Mono` + `Noto Sans SC`.
-   - **Highlight Color Sampling**: Sample the accent color directly from the image's natural highlights (champagne gold, sky ice-blue, molten amber, etc.).
-   - **20%–35% Golden Occlusion Law**: Place the giant split back headline (`left` + `right` sliding in bilaterally) so hair/sunglasses/collar occlude ONLY **20%–35%** of the letters — instantly readable, never blocked into illegible fragments.
-   - **Anti-Cheap-Promo Copy**: Avoid red discount tags. Use authentic luxury structure (`Giant Back Hero Word` + `2 Mid Spec/Mood Blocks` + `Bottom-Left Vertical Barcode & Model Nameplate` + `Bottom-Right 4-Char Chinese Hero Slogan`). Default to **bilingual Chinese-English (`中英混排`)** unless the user asks for English-only or Chinese-only.
-3. **Save `prompts.md` and `prompts.json` inside `task_dir` BEFORE calling `image-generator`.**
+2. **5-Dimension Selling-Point-Driven Commercial Copy & Layer Plan (Mandatory!)**:
+   NEVER drop generic placeholder text or dump every text block onto the same layer. Before authoring `poster_config.json`, extract the product's core commercial selling points and explicitly specify all **5 dimensions** for every text element:
+   - **Copy Content (文案内容)**: Derive directly from the product's tangible selling points & material story (e.g., eyewear → `UV400 / 超广角镜框 / 无界视野`; sneakers → `零重力缓震科技 / 踏空而行`; denim headphones → `BEYOND NOISE / PURE SOUND / 丹宁限定 ANC`; fashion editorial → seasonal silhouette & magazine mood). Default to **bilingual Chinese-English (`中英混排`)** unless requested otherwise; ban cheap red discount tags.
+   - **Font Pairing (字体选择)**: Match typeface personality to category & selling point (`Playfair Display` + `Noto Serif SC` for luxury magazines; `Syne` / `Space Grotesk` + `Noto Sans SC` for eyewear/streetwear; `Oswald` / `Space Grotesk` + `JetBrains Mono` for sneakers/sports; `Orbitron` wide geometric tech + `Noto Sans SC` for 3C audio/hardware).
+   - **Layout Geometry (排版结构)**: Adapt to the subject's silhouette, negative space, and natural openings (e.g., double-line headline + centered CTA pill framed inside a headphone headband arch; giant word threading through a raised arm/sunglasses arch; balanced bilateral left/right slide-in). Enforce the **20%–35% Golden Occlusion Law** on the back headline.
+   - **Visual Styling (视觉样式)**: Sample accents from the image's real highlights and match material finishes (brushed-silver metallic gradients, smoked-chrome vertical fades, frosted glass CTA pills, warm amber glows, crisp contrast shadows).
+   - **Explicit Z-Layer Assignment (所属空间层级 — Front + Back Sandwich!)**: NEVER put all text behind the subject! Explicitly assign every copy block to either:
+     - **Back Typography Layer (`plate-text-back`, `Z < L2`)**: ONLY the giant hero display word(s) (plus optional hollow-arch CTA) meant to sit **behind** the subject with 20%–35% occlusion and receive real-time dynamic cast shadows.
+     - **Front Foreground Layer (`plate-front`, `Z > L2`, physically IN FRONT of the subject!)**: Brand wordmarks, top spec/edition badges, mid selling-point callouts, SKU/model nameplates, and bottom Chinese hero slogans — moving with **faster foreground parallax than `L2`** so the subject is truly sandwiched *between* back and front typography!
+3. **Save `prompts.md`, `prompts.json`, and the 5-dimension copy/layer spec inside `task_dir` BEFORE calling `image-generator`.**
 
 ### Step 3 — Rate-Limited Native RGBA Extraction (Max 3 Concurrent)
 **STRICT CONCURRENCY CAP — MAX 3 CONCURRENT CALLS:**

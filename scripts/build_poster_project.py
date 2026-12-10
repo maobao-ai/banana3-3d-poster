@@ -232,7 +232,6 @@ def main() -> None:
           <div class="typo-front-inner" id="typoFrontPlane">
             {f'<div class="top-right-tag" id="topRightTag">{esc(top_right_tag)}</div>' if top_right_tag else ''}
             <div class="bot-left" id="botLeft">
-              <div class="barcode-box"><svg width="100%" height="100%" viewBox="0 0 36 80"><g fill="#111"><rect x="4" y="3" width="28" height="3"/><rect x="4" y="9" width="28" height="1.4"/><rect x="4" y="13" width="28" height="3.8"/><rect x="4" y="19" width="28" height="1.5"/><rect x="4" y="23" width="28" height="2.4"/><rect x="4" y="28" width="28" height="4"/><rect x="4" y="35" width="28" height="1.8"/><rect x="4" y="40" width="28" height="3.2"/><rect x="4" y="46" width="28" height="1.4"/><rect x="4" y="51" width="28" height="2.6"/><rect x="4" y="57" width="28" height="3.8"/><rect x="4" y="64" width="28" height="1.5"/><rect x="4" y="69" width="28" height="3.2"/><rect x="4" y="75" width="28" height="2.5"/></g></svg></div>
               <div>
                 <div class="pm-brand">{esc(bottom_left.get('brand',''))}</div>
                 <div class="pm-name">{esc(bottom_left.get('name',''))}</div>
