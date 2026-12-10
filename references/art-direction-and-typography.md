@@ -1,10 +1,8 @@
 # Commercial Art Direction, Typography & 3D Depth Reference
 
-## 0. Dynamic Scene-Agnostic Layer Analysis
+## 0. Dynamic Depth-Plane Analysis
 
-NEVER default blindly to "portrait = 2 layers". For ANY input image (outdoor, indoor, studio, street, nature, product), inspect the full scene from **far → near** and determine the optimal layer count (2–4+ layers):
-
-- **Scan for Depth Discontinuities (Behind AND In Front of the Hero)**: Don't stop after separating the hero subject! Check whether the remaining scene contains additional natural depth breaks (e.g., distant sky/horizon/blurred backdrop vs. midground architecture/ground/furniture/stage props; or foreground framing elements closer to the lens). Whenever clear depth planes exist, split them separately to maximize spatial parallax rather than collapsing the whole environment into a single flat background.
+Never assume a fixed layer count for any image category. Inspect the full composition from farthest to nearest and decompose it into however many distinct, visually meaningful depth planes the scene naturally supports so the final 3D motion has strong, clean parallax.
 
 ---
 
