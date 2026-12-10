@@ -1,5 +1,13 @@
 # Commercial Art Direction, Typography & 3D Depth Reference
 
+## 0. Dynamic Scene-Agnostic Layer Analysis
+
+NEVER default blindly to "portrait = 2 layers". For ANY input image (outdoor, indoor, studio, street, nature, product), inspect the full scene from **far → near** and determine the optimal layer count (2–4+ layers):
+
+- **Scan for Depth Discontinuities (Behind AND In Front of the Hero)**: Don't stop after separating the hero subject! Check whether the remaining scene contains additional natural depth breaks (e.g., distant sky/horizon/blurred backdrop vs. midground architecture/ground/furniture/stage props; or foreground framing elements closer to the lens). Whenever clear depth planes exist, split them separately to maximize spatial parallax rather than collapsing the whole environment into a single flat background.
+
+---
+
 ## 1. The 5-Dimension Selling-Point-Driven Copy & Art Direction Framework
 
 Before writing a single line of HTML/CSS for a 3D spatial poster, first analyze **what the product is selling** (material, silhouette, technology, lifestyle benefit), then explicitly plan all **5 dimensions** — **Copy Content, Font Pairing, Layout Geometry, Visual Styling, and Z-Layer Assignment**:

@@ -54,9 +54,9 @@ Visually inspect the source image to understand its category (fashion editorial,
 
 ### Step 2 — Commercial Art Direction & Layer Plan (Mandatory!)
 Read [art-direction-and-typography.md](./references/art-direction-and-typography.md) and plan:
-1. **Optimal Layer Count (typically 2–3 layers)**:
-   - **2 layers** (portraits, fashion, eyewear held by model): `L1` clean inpainted background + `L2` native RGBA hero (keep connected arms/props together on `L2` to prevent floating-joint seams!).
-   - **3 layers** (products framed by foreground rocks, foliage, railings): `L1` clean deep background + `L2` isolated hero product (enables independent weightless levitation!) + `L3` extreme foreground framing objects.
+1. **Dynamic Scene-Agnostic Layer Count Analysis (NEVER Hardcode 2 Layers!)**:
+   Inspect the entire scene from **far → near** instead of relying on fixed presets:
+   - **Find Natural Depth Discontinuities**: Even after isolating the hero subject, check whether the surrounding environment itself has clean depth breaks **behind** the hero (e.g. distant sky/backdrop/bokeh vs. midground architecture/ground/furniture/props) OR **in front of** the hero (detached foreground framing elements). Split into **2–4+ layers** based on the scene's actual visual depth planes rather than lazily collapsing the entire background into 1 flat layer.
 2. **5-Dimension Selling-Point-Driven Commercial Copy & Layer Plan (Mandatory!)**:
    NEVER drop generic placeholder text or dump every text block onto the same layer. Before authoring `poster_config.json`, extract the product's core commercial selling points and explicitly specify all **5 dimensions** for every text element:
    - **Copy Content (文案内容)**: Derive directly from the product's tangible selling points & material story (e.g., eyewear → `UV400 / 超广角镜框 / 无界视野`; sneakers → `零重力缓震科技 / 踏空而行`; denim headphones → `BEYOND NOISE / PURE SOUND / 丹宁限定 ANC`; fashion editorial → seasonal silhouette & magazine mood). Default to **bilingual Chinese-English (`中英混排`)** unless requested otherwise; ban cheap red discount tags.
