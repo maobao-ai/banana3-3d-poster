@@ -7,7 +7,9 @@
 
 > 🔥 **姊妹开源项目**：如果你想把风景 / 二次元插画做成纯 60fps 2.5D 视差短视频，请看 [banana3-25d-parallax](https://github.com/maobao-ai/banana3-25d-parallax)
 
-![3大商业品类 3D 空间文字动态海报实拍展示](assets/showcase_trio.png)
+![4 大商业品类 3D 空间文字动态海报实拍展示](assets/showcase_trio.png)
+
+![AI 分析卖点与双层商业文案自动补全演示](assets/showcase_workflow.png)
 
 ![原生 RGBA 拆层与 4 层岩石球鞋回叠校验](assets/showcase_layers.png)
 

@@ -6,7 +6,9 @@
 
 > 🔥 **Sister Skill**: Looking for pure 60fps 2.5D parallax reels for illustrations & landscapes? Check out [banana3-25d-parallax](https://github.com/maobao-ai/banana3-25d-parallax).
 
-![3-Category 3D Spatial Typography Motion Poster Showcase](assets/showcase_trio.png)
+![4-Category Commercial 3D Spatial Typography Motion Poster Showcase](assets/showcase_trio.png)
+
+![AI Selling-Point Analysis & Dual-Layer Copy Auto-Fill Pipeline](assets/showcase_workflow.png)
 
 ![Native RGBA Decomposition & 4-Plane Sneaker Composite QA](assets/showcase_layers.png)
 
