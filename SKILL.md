@@ -93,7 +93,9 @@ Write `<task_dir>/poster_config.json` tailored to the product and delivery chann
 - **`fonts`**: Any families from [font-catalog-50.md](./references/font-catalog-50.md) (`{"display": "...", "spec": "...", "mono": "...", "chinese": "..."}`)
 - **`canvas_mode`**: `"widescreen"` (`1920×1080`, default) / `"vertical"` (`1080×1920` for 9:16 social) / `"fullbleed"` (exact source aspect ratio)
 - **`stage_theme`**: `"dark"` or `"apple-gray"`
-- **`motion_style`**: `"showcase"` (kinetic entry + optional multi-plate 3D explosion via `explode_plates`) or `"subtle"` (gentle luxury float & fade without glass-plate explosion)
+- **`motion_style` & `entry_style`**:
+  - `motion_style`: `"showcase"` (kinetic entry + optional multi-plate 3D explosion via `explode_plates`) or `"subtle"` (gentle luxury float & fade without glass-plate explosion)
+  - `entry_style` (match text entrance choreography to product mood, never force one template!): `"bilateral"` (high-energy left/right convergence for streetwear/eyewear), `"counter_stack"` (staggered opposing slide for 3C audio/hardware), `"editorial_mask"` (unbroken vertical mask rise + delicate tracking breathe for luxury magazines/fashion/beauty), or `"zero_g_scale"` (anti-gravity vertical rise + scale lock for floating sneakers/tech)
 - **`hero_layer` & `text_back_after_layer`**: Automatically defaults to inserting back text directly behind the hero layer; override freely for arbitrary N-layer stacks.
 
 Run [build_poster_project.py](./scripts/build_poster_project.py) and render with HyperFrames:

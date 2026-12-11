@@ -21,7 +21,12 @@ Consult [font-catalog-50.md](./font-catalog-50.md) for **50 curated open-source 
 ### Dimension 3 — Layout Geometry & Readability
 - Adapt layout geometry directly to the subject's contours, openings, and negative space (hollow arches, skyline headroom, clean corner pockets, or full editorial grids).
 - **Readability-First Occlusion**: When placing typography behind a subject, ensure the letters remain **immediately readable at a glance** rather than being cut into illegible fragments — whether that means 0% overlap in clean negative space, gentle 20%–35% overlap, or architectural arch-framing.
-- **Motion Pairing**: Match entrance and camera choreography to the product's personality — bold kinetic bilateral slide-ins and angled glass-plate explosions (`showcase`) suit streetwear, sneakers, and tech; calm fades and soft light sweeps (`subtle`) suit haute perfumery, watches, and quiet luxury.
+- **Entrance & Motion Pairing (`entry_style` + `motion_style`)**: Match typography entrance choreography to the product's physical energy instead of using one repetitive slide-in:
+  - **`bilateral`**: Fast left/right opposing convergence — streetwear, eyewear, energetic youth ads.
+  - **`counter_stack`**: Staggered opposing horizontal lines — 3C headphones, audio, precision hardware.
+  - **`editorial_mask`**: Unbroken masthead vertical mask rise + subtle letter-spacing contraction + poised short fades — luxury magazines, couture, beauty, fragrance.
+  - **`zero_g_scale`**: Weightless vertical rise + depth scale lock (`1.18 → 1.0`) — floating sneakers, levitating gadgets, anti-gravity launches.
+  - Pair with `motion_style: "showcase"` (with 3D glass explosion) or `"subtle"` (calm float without explosion).
 
 ### Dimension 4 — Visual Styling & Palette Harmony
 - Sample primary accents from the image's natural highlights and material finishes (metallic silver gradients, smoked chrome fades, champagne gold, warm amber, glacial blue, frosted glass pills) so typography feels physically photographed inside the same light environment.

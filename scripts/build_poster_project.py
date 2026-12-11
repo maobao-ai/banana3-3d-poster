@@ -165,6 +165,7 @@ def main() -> None:
     depth = DEPTH_PRESETS.get(depth_key, DEPTH_PRESETS["medium"])
 
     motion_style = str(cfg.get("motion_style", "showcase")).lower()
+    entry_style = str(cfg.get("entry_style", "bilateral")).lower()
     explode_plates = bool(cfg.get("explode_plates", motion_style != "subtle"))
     stage_theme = str(cfg.get("stage_theme", "dark")).lower()
 
@@ -316,6 +317,56 @@ def main() -> None:
     gfonts_tag = f'<link href="{gfonts_url}" rel="stylesheet" />' if gfonts_url else ""
     local_font_css = f"@font-face {{ font-family: 'LocalCJK'; src: url('{local_cn_font}') format('truetype'); font-weight: 100 900; }}" if local_cn_font else ""
     radius_px = 0 if canvas_mode == "fullbleed" else 22
+
+    if entry_style == "editorial_mask":
+        entry_js = (
+            "    gsap.set('.hero-headline', { overflow: 'hidden', paddingBottom: '12px' });\n"
+            "    gsap.set(['#hlLeft', '#hlRight'], { opacity: 0, y: 72, scaleX: 1.05 });\n"
+            "    gsap.set('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', { opacity: 0, y: 24 });\n"
+            "    gsap.set('#castShadow', { opacity: 0 });\n"
+            "    tl.to(st, { dolly: 0.16, duration: 1.0, ease: 'power2.out' }, 0);\n"
+            "    tl.to(['#hlLeft', '#hlRight'], { opacity: 1, y: 0, scaleX: 1.0, duration: 1.35, ease: 'power3.out' }, 0.85);\n"
+            "    tl.to('#castShadow', { opacity: 0.56, duration: 0.85, ease: 'power2.out' }, 1.15);\n"
+            "    tl.to('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', { opacity: 1, y: 0, duration: 0.85, stagger: 0.10, ease: 'power2.out' }, 1.45);"
+        )
+    elif entry_style == "zero_g_scale":
+        entry_js = (
+            "    gsap.set('.hero-headline', { opacity: 0, y: 74, scale: 1.18 });\n"
+            "    gsap.set('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', { opacity: 0, y: 34 });\n"
+            "    gsap.set('#castShadow', { opacity: 0 });\n"
+            "    tl.to(st, { dolly: 0.16, duration: 1.0, ease: 'power2.out' }, 0);\n"
+            "    tl.to('.hero-headline', { opacity: 1, y: 0, scale: 1.0, duration: 1.15, ease: 'power4.out' }, 0.85);\n"
+            "    tl.to('#castShadow', { opacity: 0.58, duration: 0.80, ease: 'power2.out' }, 1.05);\n"
+            "    tl.to('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', { opacity: 1, y: 0, duration: 0.88, stagger: 0.08, ease: 'power3.out' }, 1.30);"
+        )
+    elif entry_style == "counter_stack":
+        entry_js = (
+            "    gsap.set('#hlLeft', { opacity: 0, x: -115 });\n"
+            "    gsap.set('#hlRight', { opacity: 0, x: 115 });\n"
+            "    gsap.set('.copy-block[data-side=\"left\"], #topLeftTag, #botLeft', { opacity: 0, x: -45 });\n"
+            "    gsap.set('.copy-block[data-side=\"right\"], #topRightTag, #botRight', { opacity: 0, x: 45 });\n"
+            "    gsap.set('#castShadow', { opacity: 0 });\n"
+            "    tl.to(st, { dolly: 0.16, duration: 1.0, ease: 'power2.out' }, 0);\n"
+            "    tl.to('#hlLeft', { opacity: 1, x: 0, duration: 0.95, ease: 'power3.out' }, 0.85);\n"
+            "    tl.to('#hlRight', { opacity: 1, x: 0, duration: 0.95, ease: 'power3.out' }, 0.96);\n"
+            "    tl.to('#castShadow', { opacity: 0.58, duration: 0.80, ease: 'power2.out' }, 1.05);\n"
+            "    tl.to('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', { opacity: 1, x: 0, duration: 0.72, stagger: 0.08, ease: 'power3.out' }, 1.25);"
+        )
+    else:
+        dx_val = 18 if motion_style == "subtle" else 110
+        entry_js = (
+            f"    gsap.set('#hlLeft', {{ opacity: 0, x: -{dx_val} }});\n"
+            f"    gsap.set('#hlRight', {{ opacity: 0, x: {dx_val} }});\n"
+            f"    gsap.set('.copy-block[data-side=\"left\"]', {{ opacity: 0, x: -{int(dx_val * 0.6)} }});\n"
+            f"    gsap.set('.copy-block[data-side=\"right\"]', {{ opacity: 0, x: {int(dx_val * 0.6)} }});\n"
+            f"    gsap.set('#topLeftTag, #botLeft', {{ opacity: 0, x: -{int(dx_val * 0.5)} }});\n"
+            f"    gsap.set('#topRightTag, #botRight', {{ opacity: 0, x: {int(dx_val * 0.5)} }});\n"
+            "    gsap.set('#castShadow', { opacity: 0 });\n"
+            "    tl.to(st, { dolly: 0.16, duration: 1.0, ease: 'power2.out' }, 0);\n"
+            "    tl.to(['#hlLeft', '#hlRight'], { opacity: 1, x: 0, duration: 0.92, ease: 'power3.out' }, 0.85);\n"
+            "    tl.to('#castShadow', { opacity: 0.58, duration: 0.80, ease: 'power2.out' }, 1.05);\n"
+            "    tl.to('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', { opacity: 1, x: 0, duration: 0.72, stagger: 0.08, ease: 'power3.out' }, 1.25);"
+        )
 
     if explode_plates:
         beat3_js = (
@@ -481,21 +532,8 @@ def main() -> None:
 
     const tl = gsap.timeline({{ paused: true, onUpdate: renderFrame }});
 
-    // Initial hidden states for entrance (bilateral in showcase mode; soft fade in subtle mode)
-    const dx = MOTION_STYLE === 'subtle' ? 18 : 110;
-    gsap.set('#hlLeft', {{ opacity: 0, x: -dx }});
-    gsap.set('#hlRight', {{ opacity: 0, x: dx }});
-    gsap.set('.copy-block[data-side="left"]', {{ opacity: 0, x: -dx * 0.6 }});
-    gsap.set('.copy-block[data-side="right"]', {{ opacity: 0, x: dx * 0.6 }});
-    gsap.set('#topLeftTag, #botLeft', {{ opacity: 0, x: -dx * 0.5 }});
-    gsap.set('#topRightTag, #botRight', {{ opacity: 0, x: dx * 0.5 }});
-    gsap.set('#castShadow', {{ opacity: 0 }});
-
-    // Beat 1: Clean hero breath & typography entrance
-    tl.to(st, {{ dolly: 0.16, duration: 1.0, ease: 'power2.out' }}, 0);
-    tl.to(['#hlLeft', '#hlRight'], {{ opacity: 1, x: 0, duration: 0.92, ease: 'power3.out' }}, 0.85);
-    tl.to('#castShadow', {{ opacity: 0.58, duration: 0.80, ease: 'power2.out' }}, 1.05);
-    tl.to('.copy-block, #topLeftTag, #topRightTag, #botLeft, #botRight', {{ opacity: 1, x: 0, duration: 0.72, stagger: 0.08, ease: 'power3.out' }}, 1.25);
+    // Beat 1: Category-matched typography entrance ({entry_style})
+{entry_js}
 
     // Beat 2: Steady 3D commercial parallax sweep
     tl.to(st, {{ camX: 0.90, camY: 0.30, rotY: DEPTH.orbitRy, rotX: -DEPTH.orbitRx, dolly: 0.65, blurL1: DEPTH.blurL1, duration: 2.8, ease: 'sine.inOut' }}, 2.2);
@@ -525,6 +563,7 @@ def main() -> None:
         "layers_count": n_layers,
         "depth_intensity": depth_key,
         "motion_style": motion_style,
+        "entry_style": entry_style,
         "stage_theme": stage_theme,
         "fonts": {"display": f_display, "spec": f_spec, "mono": f_mono, "chinese": f_cn},
     }, ensure_ascii=False, indent=2))
