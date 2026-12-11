@@ -14,13 +14,13 @@
 
 ## Features
 
-* **Rate-Limited Native RGBA Decomposition (Max 3 Concurrent)**: Calls Antigravity's built-in `Nano Banana 3` (`image-generator`) in safe batches capped at **3 concurrent calls** — outputting true 4-channel transparent PNGs (crisp sunlit hair, sunglasses rims, levitating sneakers) with seamless background inpainting and zero green-screen keying.
-* **Built-In Commercial Art Direction Engine**:
-  * **Category-Matched Typography**: High-fashion editorial (`Playfair Display` + `Noto Sans SC`), eyewear & sneakers (`Oswald` + `JetBrains Mono` + `Noto Sans SC`).
-  * **Highlight Palette Sampling**: Samples accent hues directly from the photo's natural light highlights.
-  * **20%–35% Golden Occlusion Law**: Positions giant headlines behind hair/sunglasses/collars with 20%–35% overlap — unmistakable 3D depth while remaining 100% readable.
-  * **Bilateral Left/Right Kinetic Entry**: Split mastheads converge from both edges behind the subject while editorial blocks, vertical magazine barcodes, and hero slogans glide in cleanly from both sides.
-* **3-Tier 3D Depth Intensity (`low` / `medium` / `high` — Default: `high`)**: Default `high` mode unlocks **2.2× parallax swing, Reverse Dolly-Zoom, dynamic subject-to-text cast shadows, optical background blur, and a 32° true 3D multi-plate glass explosion**.
+* **Dynamic N-Layer Native RGBA Decomposition (Max 3 Concurrent)**: Dynamically determines optimal depth planes (`L1..LN`) from far to near without fixed presets, invoking Antigravity's built-in `Nano Banana 3` (`image-generator`) in rate-limit-safe batches of **up to 3 concurrent calls** — outputting true 4-channel transparent PNGs with seamless background inpainting and zero green-screen keying.
+* **5-Dimension Selling-Point-Driven Art Direction Engine**:
+  * **Selling-Point Copywriting**: Crafts commercial headlines, specs, and slogans directly from product materials and benefits.
+  * **50 Curated Commercial Google Fonts**: 10 verticals × 5 open-source fonts covering luxury magazine serifs, streetwear wide displays, athletic condensed, 3C tech geometric, Apple minimalist sans, beauty/fragrance, technical mono, retro slab, script accents, and Chinese pairings ([font-catalog-50.md](references/font-catalog-50.md)).
+  * **Context-Driven Front & Back Z-Layering**: Assigns every text block intentionally across back and front planes based on the poster's spatial geometry, subject relationship, and readability.
+  * **Flexible Canvas, Stage & Motion**: Supports `widescreen` (16:9), `vertical` (9:16), and `fullbleed` native aspect ratios; `dark` or `apple-gray` stages; and `showcase` (3D glass-plate explosion) or `subtle` luxury motion.
+* **3-Tier 3D Depth Intensity (`low` / `medium` / `high` — Default: `medium`)**: Balances steady commercial depth out of the box (`medium`), with `low` for quiet luxury and `high` for dramatic stereoscopic showcases.
 * **Prompt Archiving & Isolated Workspaces**: Auto-creates `YYYYMMDD_HHMMSS` folders with saved `prompts.md` / `prompts.json` for effortless manual web fallback if servers hit peak capacity.
 
 ---
@@ -72,7 +72,7 @@ Use banana3-3d-poster to turn this photo into a Vogue-style 3D motion magazine c
 Or for e-commerce products:
 
 ```text
-Use banana3-3d-poster to create a high-3D eyewear commercial poster for these sunglasses
+Use banana3-3d-poster to create a 3D eyewear commercial poster for these sunglasses (3D depth presets: low / medium [default] / high)
 ```
 
 ---
