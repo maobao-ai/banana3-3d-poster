@@ -2,6 +2,8 @@
 
 [简体中文](README.md) | **English**
 
+> 𝕏 **Follow [@maobao_ai](https://x.com/maobao_ai) on X** for more controllable AI visual skills.
+
 > **Turn ONE flat portrait or product photo into a 60fps Vogue-magazine / luxury e-commerce 3D spatial typography motion poster — native RGBA layers, bilateral kinetic text, real 3D multi-plate depth, zero AI morphing.**
 
 > 🔥 **Sister Skill**: Looking for pure 60fps 2.5D parallax reels for illustrations & landscapes? Check out [banana3-25d-parallax](https://github.com/maobao-ai/banana3-25d-parallax).

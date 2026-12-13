@@ -2,6 +2,8 @@
 
 **简体中文** | [English](README_en.md)
 
+> 𝕏 **Follow [@maobao_ai](https://x.com/maobao_ai) on X** for more controllable AI visual skills（关注 X 获取更多可控 AI 视觉开源 Skill）
+
 > **一张静态照片/商品图 → 原生 RGBA 拆层 + 智能商业排版 → 60fps 杂志 / 电商级 3D 空间文字动态海报（零 AI 变形）**  
 > Turn ONE flat portrait or product photo into a 60fps Vogue / luxury e-commerce 3D spatial typography motion poster using Nano Banana 3 native RGBA layers + HyperFrames.
 
