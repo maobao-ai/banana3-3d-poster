@@ -25,6 +25,7 @@
   * **Context-Driven Front & Back Z-Layering**: Assigns every text block intentionally across back and front planes based on the poster's spatial geometry, subject relationship, and readability.
   * **Flexible Canvas, Stage & Motion**: Supports `widescreen` (16:9), `vertical` (9:16), and `fullbleed` native aspect ratios; `dark` or `apple-gray` stages; and `showcase` (3D glass-plate explosion) or `subtle` luxury motion.
 * **3-Tier 3D Depth Intensity (`low` / `medium` / `high` — Default: `medium`)**: Balances steady commercial depth out of the box (`medium`), with `low` for quiet luxury and `high` for dramatic stereoscopic showcases.
+* **ECC Sub-Pixel Alignment + Original Pixel Grafting + Quantitative SSIM QA**: Commercial product logos, packaging typography, and portrait faces cannot tolerate generative drift. `verify_poster_layers.py` automatically corrects sub-pixel alignment, applies uniform tone matching, and **grafts exact RGB pixels from `original_clean.png`** onto unoccluded opaque product/subject interiors (`L2..LN`, raw outputs backed up to `layers_raw/`), outputting `SSIM / PSNR / MAE` scores, 4× `qa_diff_heatmap.png`, and 1:1 `qa_detail_crops.png` for the agent visual self-repair loop.
 * **Prompt Archiving & Isolated Workspaces**: Auto-creates `YYYYMMDD_HHMMSS` folders with saved `prompts.md` / `prompts.json` for effortless manual web fallback if servers hit peak capacity.
 
 ---
@@ -36,7 +37,7 @@
    ```bash
    pip install -r requirements.txt
    ```
-   *(Packages: `pillow`, `numpy`)*
+   *(Packages: `pillow`, `numpy`, `opencv-python`)*
 3. **Node.js 18+ & HyperFrames** (for 60fps vector-typography 3D video rendering)
 4. **FFmpeg** on system `PATH`
 

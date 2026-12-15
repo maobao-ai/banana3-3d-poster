@@ -32,9 +32,10 @@ YYYYMMDD_HHMMSS/
 ├── prompts.md                # Saved depth analysis + Per-Layer English prompts
 ├── prompts.json              # Machine-readable prompt manifest
 ├── poster_config.json        # Art direction, copy, fonts, canvas, depth & layer config
-├── layers/                   # Dynamic N layers: L1 (far bg), L2..LN (RGBA planes)
+├── layers_raw/               # Untouched raw Nano Banana 3 backups (auto-created)
+├── layers/                   # Verified, ECC-aligned & pixel-grafted L1..LN
 ├── video-demo/               # Generated HyperFrames 60fps 3D multi-plate project
-├── qa/                       # qa_layers_composite.png & qa_video_keyframes.png
+├── qa/                       # qa_layers_composite.png, qa_diff_heatmap.png, qa_detail_crops.png & qa_video_keyframes.png
 └── output/                   # poster_3d_60fps.mp4
 ```
 
@@ -78,14 +79,22 @@ Read [art-direction-and-typography.md](./references/art-direction-and-typography
 - Enforce pixel-locked alignment and exact `aspect_ratio` from Step 1.
 - **Fail-Fast on 429 / 503**: If any call returns `HTTP 429 RESOURCE_EXHAUSTED` or `HTTP 503 UNAVAILABLE`, stop immediately without retry loops, save completed layers, and point the user to `<task_dir>/prompts.md` and `<task_dir>/layers/`.
 
-### Step 4 — Verify Alpha Channels & Composite QA
+### Step 4 — Verify Alpha Channels, Auto-Align, Original Pixel Grafting & Agent Visual Self-Repair
 Copy layers into `<task_dir>/layers/` (`L1.jpg`/`L1.png`, `L2.png`, ..., `LN.png`) and run [verify_poster_layers.py](./scripts/verify_poster_layers.py):
 
 ```bash
 python "<SKILL_DIR>/scripts/verify_poster_layers.py" --task-dir "<task_dir>"
 ```
 
-Visually inspect `<task_dir>/qa/qa_layers_composite.png` to confirm `L2..LN` have genuine RGBA transparency (`alpha_zero_pct > 5%`), clean edges, and pixel-locked alignment against `original_clean.png`.
+What `verify_poster_layers.py` does automatically (backing up untouched raw AI outputs to `layers_raw/`):
+1. **Alpha Integrity Check**: Confirms `L2..LN` have genuine RGBA transparency (`alpha_zero_pct > 5%`).
+2. **Sub-Pixel ECC Alignment**: Detects and corrects translation/minor scale drift against `original_clean.png` on unoccluded visible regions.
+3. **Uniform Tone Lock + Original Pixel Grafting** *(disable with `--no-graft` if unwanted)*: Matches tone uniformly across `L1..LN` (no background seams) and grafts exact RGB pixels from `original_clean.png` onto unoccluded opaque product/portrait interiors (`L2..LN`), locking brand logos, packaging typography, and facial likeness directly to the original photograph while keeping soft AI alpha edges.
+4. **Quantitative Fidelity & Visual Diagnostics**: Computes before/after `SSIM / PSNR / MAE / P99` (overall + subject mask) and outputs `qa_layers_composite.png`, 4× `qa_diff_heatmap.png`, and 1:1 `qa_detail_crops.png`.
+
+**Agent Visual Self-Repair Loop (Max 2 Targeted Retries)**:
+- Inspect `verdict` (`PASS` / `WARN` / `FAIL`), `subject_fidelity_final.ssim`, and visually read `qa_layers_composite.png`, `qa_diff_heatmap.png`, and `qa_detail_crops.png`.
+- If any single layer lacks transparency or drops a key product detail highlighted in `top_error_hotspots`, re-extract ONLY that single layer using the exact region (`bbox_norm`), copy it to `layers/`, and re-run `verify_poster_layers.py`.
 
 ### Step 5 — Author `poster_config.json`, Build & Render 60fps 3D Poster
 Write `<task_dir>/poster_config.json` tailored to the product and delivery channel:
