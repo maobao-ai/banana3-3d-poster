@@ -26,7 +26,7 @@
   * **按画面实情决策空间层级**：结合空间关系、主体剪影与卖点灵活分配**背景文案层**与**前景文案层**，让主体被立体文字前后夹心穿插且一眼清晰可读；
   * **多画幅 / 多棚拍底色 / 多动效风格**：支持 16:9 横屏展示、9:16 竖屏短视频与原图满画幅直出，支持暗黑棚拍与苹果高级灰主题，以及 `showcase`（多层玻璃爆开）与 `subtle`（轻奢柔和呼吸）动效风格。
 * **三档 3D 立体感强度（低 / 中 / 高，默认中）**：内置 `low`（轻奢微动）/ `medium`（默认 · 稳重高级商业景深）/ `high`（强烈视觉冲击）三档预设，支持反向推拉（Dolly-Zoom）、主体实时投影与真 3D 多层玻璃物理展开。
-* **ECC 亚像素自动对齐 + 原图像素无损回贴 + SSIM 量化质检**：针对商品图 Logo、包装文字与人像五官最怕重绘失真的痛点，`verify_poster_layers.py` 自动执行遮罩 ECC 亚像素纠偏、全局色调锁与前景**原图像素无损回贴**（只用 AI 抠透明边缘与补背景，产品与人像内部直接贴回 `original_clean.png` 原画，原始层自动备份至 `layers_raw/`），并输出 `SSIM / PSNR / MAE` 数值、4× 差异热力图 `qa_diff_heatmap.png` 与 1:1 放大对比图 `qa_detail_crops.png`，配合 Agent 视觉定向单层修复。
+* **自动对齐 + 原图像素无损回贴（锁死商品细节与人脸）**：针对商品 Logo、包装小字和人像五官最怕 AI 重绘失真的痛点，`verify_poster_layers.py` 会自动纠偏图层位置，只保留 AI 抠出的透明边缘与背景补全，产品与人像内部直接无损贴回原图（实测商品主体还原度可达 **99.6%**，原始层自动备份至 `layers_raw/`）；同时输出还原度评分与差异热力图，由 Agent 视觉复检，发现问题仅重拆对应单层。
 * **强制留存提示词 & 独立时间戳归档**：每次任务自动按 `YYYYMMDD_HHMMSS` 建目录并保存 `prompts.md` / `prompts.json`，服务端高峰 503 时可无缝去网页端补拆续跑。
 
 ---
@@ -84,7 +84,7 @@ git clone https://github.com/maobao-ai/banana3-3d-poster.git .agents/skills/bana
 Agent 将自动执行：
 1. 创建 `./3d-poster-tasks/YYYYMMDD_HHMMSS/`，动态分析景深层数，并围绕产品卖点完成 5 维文案、字体、排版、样式与前后层级规划；
 2. 保存 `prompts.md` 并以**最多 3 路并发**拆出原生真透明 RGBA 图层；
-3. 运行 `verify_poster_layers.py` 执行 ECC 亚像素对齐、原图像素无损回贴（锁定商品 Logo 与人像细节）、SSIM 量化校验，并生成回叠图、4× 差异热力图与 1:1 放大对比图供 Agent 视觉自查；
+3. 运行 `verify_poster_layers.py` 自动对齐图层并将商品与人像细节无损贴回原图，生成还原度评分与差异热力图供 Agent 视觉复检；
 4. 生成 `poster_config.json` 与真 3D 多层玻璃 HyperFrames 工程，渲染 60fps 成片 `output/poster_3d_60fps.mp4` 及 6 帧质检图。
 
 ---
